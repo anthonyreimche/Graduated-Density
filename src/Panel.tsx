@@ -13,7 +13,7 @@
 // puts the line on the photo.
 
 import { scopeTarget, type Target } from "./edit";
-import { DEFAULT_PARAMS, PRESETS, RANGES, rgbToTint, tintToRgb, type NumericKey, type Params } from "./model";
+import { DEFAULT_PARAMS, PRESETS, RANGES, rgbToTint, snapTo, tintToRgb, type NumericKey, type Params } from "./model";
 import { LABELS, MASK_STAGE_ID, STAGE_ID, qualified } from "./params";
 import { React, api } from "./rt";
 import { store } from "./store";
@@ -50,7 +50,7 @@ export function GraduatedPanel() {
   const p = target.read();
   const maskId = scope.maskId;
   const ours = store()((s) => (s.scope?.maskId ?? null) === maskId);
-  const lineShown = store()((s) => s.editing) && ours;
+  const lineShown = store()((s) => s.editing) && ours && p.on;
 
   // The line shows while a panel does; with the last one it goes.
   React.useEffect(() => {
@@ -78,8 +78,8 @@ export function GraduatedPanel() {
 
   const changeTint = (v: { hue: number; saturation?: number }) => {
     const now = target.read();
-    const hue = Math.min(Math.max(v.hue, RANGES.hue.min), RANGES.hue.max);
-    const saturation = Math.min(Math.max(v.saturation ?? now.saturation, RANGES.saturation.min), RANGES.saturation.max);
+    const hue = snapTo("hue", v.hue);
+    const saturation = snapTo("saturation", v.saturation ?? now.saturation);
     target.write({ ...now, hue, saturation, on: true }, ["hue", "saturation", "on"]);
     take(!now.on);
   };
@@ -87,73 +87,77 @@ export function GraduatedPanel() {
   const slider = (key: NumericKey, track?: string) => {
     const range = RANGES[key];
     return (
-      <div key={key} title={TIPS[key]}>
-        <Slider
-          label={LABELS[key]}
-          value={p[key]}
-          min={range.min}
-          max={range.max}
-          step={range.step}
-          defaultValue={DEFAULT_PARAMS[key]}
-          trackBackground={track}
-          onChange={(v) => change(key, v)}
-          onCommit={() => target.commit(LABELS[key].toLowerCase())}
-        />
-      </div>
+      <Slider
+        key={key}
+        label={LABELS[key]}
+        title={TIPS[key]}
+        value={snapTo(key, p[key])}
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        defaultValue={DEFAULT_PARAMS[key]}
+        trackBackground={track}
+        onChange={(v) => change(key, v)}
+        onCommit={() => target.commit(LABELS[key].toLowerCase())}
+      />
     );
   };
 
+  // A mask's copy sits in the mask card, which insets its body already.
   return (
-    <Stack gap={6} style={{ padding: 8 }}>
-      <div title={TIPS.on}>
-        <Toggle
-          checked={p.on}
-          label={LABELS.on}
-          onChange={(checked) => {
-            target.write({ ...target.read(), on: checked }, ["on"]);
-            target.commit(checked ? "on" : "off");
-            if (checked) take(true);
-          }}
-        />
-      </div>
-      {slider("density")}
-      {slider("hardness")}
-      {slider("rotation")}
-      {slider("offset")}
-      <ColourField
-        label="Tint"
-        title={TINT_TIP}
-        hue={p.hue}
-        saturation={p.saturation}
-        toRgb={(h, s) => tintToRgb(h, s)}
-        fromRgb={(rgb) => ({ ...rgbToTint(rgb, target.read().hue), lightness: 50 })}
-        pick={PICK}
-        onChange={changeTint}
-        onCommit={() => target.commit("tint")}
+    <Stack gap={6} style={maskId === null ? { padding: 12 } : undefined}>
+      <Toggle
+        checked={p.on}
+        label={LABELS.on}
+        title={TIPS.on}
+        onChange={(checked) => {
+          target.write({ ...target.read(), on: checked }, ["on"]);
+          target.commit(checked ? "on" : "off");
+          if (checked) take(true);
+        }}
       />
-      {slider("hue", HUE_TRACK)}
-      {slider("saturation", saturationTrack(p.hue))}
-      <Select
-          value=""
-          placeholder="Presets"
-          ariaLabel="Graduated Density presets"
-          title="Neutral and tinted filters of one, two and three stops, soft or hard. The line stays where it is"
-          options={PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
-          onChange={(id) => {
-            const preset = PRESETS.find((candidate) => candidate.id === id);
-            if (!preset) return;
-            const now = target.read();
-            target.write({ ...now, ...preset.params, rotation: now.rotation, offset: now.offset, on: true }, [
-              "on",
-              "density",
-              "hardness",
-              "hue",
-              "saturation",
-            ]);
-            target.commit(preset.label);
-            take(!now.on);
-          }}
+      <Stack gap={2}>
+        {slider("density")}
+        {slider("hardness")}
+        {slider("rotation")}
+        {slider("offset")}
+      </Stack>
+      <Stack gap={2}>
+        <ColourField
+          label="Tint"
+          title={TINT_TIP}
+          hue={p.hue}
+          saturation={p.saturation}
+          toRgb={(h, s) => tintToRgb(h, s)}
+          fromRgb={(rgb) => ({ ...rgbToTint(rgb, target.read().hue), lightness: 50 })}
+          pick={PICK}
+          onChange={changeTint}
+          onCommit={() => target.commit("tint")}
         />
+        {slider("hue", HUE_TRACK)}
+        {slider("saturation", saturationTrack(p.hue))}
+      </Stack>
+      <Select
+        value=""
+        placeholder="Presets"
+        ariaLabel="Graduated Density presets"
+        title="Neutral and tinted filters of one, two and three stops, soft or hard. The line stays where it is"
+        options={PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
+        onChange={(id) => {
+          const preset = PRESETS.find((candidate) => candidate.id === id);
+          if (!preset) return;
+          const now = target.read();
+          target.write({ ...now, ...preset.params, rotation: now.rotation, offset: now.offset, on: true }, [
+            "on",
+            "density",
+            "hardness",
+            "hue",
+            "saturation",
+          ]);
+          target.commit(preset.label);
+          take(!now.on);
+        }}
+      />
       <Button
         size="sm"
         full

@@ -13,6 +13,7 @@ import * as React from "react";
 import { create } from "zustand";
 import type {
   ButtonProps,
+  CanvasTool,
   ColourFieldProps,
   CursorContribution,
   DevelopOverlayState,
@@ -75,6 +76,13 @@ export interface Rig {
   setImageRect(rect: Rect | null, imageAspect?: number, visible?: Rect): void;
   /** The Interface-scale zoom framePoint takes out of a pointer. */
   setFrameZoom(zoom: number): void;
+  /** Whether this extension holds core's pick-drag tool, as its ColourField's
+   *  eyedropper does while it is armed. */
+  setPickDragHeld(held: boolean): void;
+  /** The canvas tool this extension holds, if it holds one. */
+  canvasTool(): CanvasTool | null;
+  /** Another extension takes the canvas tool, as Masking's armed tool does. */
+  otherTakesCanvas(): void;
 }
 
 export function fakeApi(initial: Record<string, unknown> = {}): Rig {
@@ -142,6 +150,12 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     nonce: 0,
   }));
 
+  const pickDrag = create<{ held: boolean }>()(() => ({ held: false }));
+
+  // Core's canvas tool: one holder at a time, the last to set it; null lets
+  // go only of this extension's own.
+  const canvas = create<{ owner: "self" | "other" | null; tool: CanvasTool | null }>()(() => ({ owner: null, tool: null }));
+
   function useDevelopOverlay(): DevelopOverlayState {
     const { rect, visible, aspect, nonce } = layout();
     if (!rect) {
@@ -207,7 +221,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     Toggle: (props: ToggleProps) =>
       e(
         "label",
-        null,
+        { title: props.title },
         props.label,
         e("input", { type: "checkbox", checked: props.checked, onChange: (ev: React.ChangeEvent<HTMLInputElement>) => props.onChange(ev.target.checked) }),
       ),
@@ -237,6 +251,12 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     develop: {
       useDevelopOverlay,
       useParamScope,
+      usePickDragHeld: () => pickDrag((s) => s.held),
+      setCanvasTool: (tool: CanvasTool | null) => {
+        if (tool) canvas.setState({ owner: "self", tool });
+        else if (canvas.getState().owner === "self") canvas.setState({ owner: null, tool: null });
+      },
+      useCanvasToolHeld: () => canvas((s) => s.owner === "self"),
       framePoint: (el: Element, clientX: number, clientY: number) => {
         const r = el.getBoundingClientRect();
         return { x: (clientX - r.left) / frameZoom, y: (clientY - r.top) / frameZoom };
@@ -269,6 +289,9 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     setFrameZoom: (zoom) => {
       frameZoom = zoom;
     },
+    setPickDragHeld: (held) => pickDrag.setState({ held }),
+    canvasTool: () => (canvas.getState().owner === "self" ? canvas.getState().tool : null),
+    otherTakesCanvas: () => canvas.setState({ owner: "other", tool: null }),
     setImageRect: (rect, aspect = 1.5, visible) =>
       layout.setState((s) => ({ rect, aspect, visible: visible ?? null, nonce: s.nonce + 1 })),
     sliders: (root) =>

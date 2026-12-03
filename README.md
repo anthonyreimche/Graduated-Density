@@ -1,18 +1,17 @@
 # Graduated Density for Safelight
 
-A [Safelight](https://github.com/anthonyreimche/SafeLight) extension that ports
-[**darktable**](https://www.darktable.org/)'s *graduated density* module: an
+A [Safelight](https://github.com/anthonyreimche/SafeLight) extension: an
 optical graduated neutral density filter. It darkens one side of the photo,
 fading in across a line, the way a graduated filter in front of the lens holds
 back a bright sky. It can be neutral grey or tinted, soft or hard, and you
 place it by dragging its line on the photo.
 
-Needs Safelight 3.2.7 or later.
+Needs Safelight 3.2.9 or later.
 
 ## The controls
 
 - **Enabled**: the filter's switch. Off by default. Moving a slider or picking
-  a preset switches it on, as in darktable.
+  a preset switches it on.
 - **Density** (-8 to 8 EV, default 1): how many stops the filter holds back
   at its full strength. Below zero it brightens the other side of the line
   instead.
@@ -22,12 +21,12 @@ Needs Safelight 3.2.7 or later.
 - **Rotation** (-180° to 180°, default 0°): turns the line, clockwise. At 0°
   the filter darkens the top.
 - **Offset** (-25 % to 125 %, default 50 %): where the line crosses the frame;
-  50 % is through the centre. darktable sets this only by dragging the line.
+  50 % is through the centre. Set it here or by dragging the line on the photo.
 - **Hue** (0° to 360°) and **Saturation** (0 % to 100 %, default 0 %): the
   filter's tint. At 0 % saturation the filter is neutral grey.
-- **Presets**: darktable's own. Neutral grey ND2, ND4 and ND8 (one, two and
-  three stops), soft and hard, and orange, yellow, purple, green, red, blue
-  and brown tints. A preset leaves the line where it is.
+- **Presets**: neutral grey ND2, ND4 and ND8 (one, two and three stops), soft
+  and hard, and orange, yellow, purple, green, red, blue and brown tints. A
+  preset leaves the line where it is.
 - **Edit Line**: puts the line on the photo. Drag an end of the line to turn
   it about the other end, or drag the line itself to move it. Done or Escape
   takes it off again. Switching the filter on, or moving Rotation or Offset,
@@ -35,9 +34,15 @@ Needs Safelight 3.2.7 or later.
 
 **In masks:** add Graduated Density to a mask from the Masking panel's Adjust
 tab to filter only inside that mask. While a mask's Graduated Density shows,
-the line on the photo is that mask's.
+the line on the photo is that mask's. While that line is on the photo it holds
+the canvas, so an armed mask tool is let go, and Ctrl, Cmd or Space pans.
 
-## The math
+## Licence and credit
+
+GPL-3.0-or-later. The maths is a port of darktable's graduated density module,
+Copyright (C) 2010-2026 darktable developers, GPL-3.0-or-later.
+
+### Port notes
 
 Faithful to `src/iop/graduatednd.c` (params version 1) and `hsl2rgb` from
 `src/common/colorspaces.h` at darktable `release-5.6.1`, except for the ramp's
@@ -66,7 +71,7 @@ float build to 1e-5. That
 covers every preset and the corners of each slider, the colour each setting
 commits, and the line's ends for 133 rotations and offsets.
 
-### Where it sits
+#### Where it sits
 
 darktable runs the filter on scene-linear values after exposure and before any
 tone mapping, where a filter on the lens would act. The photo's stage does the
@@ -78,7 +83,7 @@ matter.
 Masks use a second, scene-linear copy of the filter, which runs after the tone
 block. Anchored stages can't be masked.
 
-### How it maps onto Safelight
+#### How it maps onto Safelight
 
 - **The line's frame:** the filter is placed on the whole photo as decoded
   (upright, before crop and straighten), so a crop doesn't move it off the
@@ -96,11 +101,6 @@ block. Anchored stages can't be masked.
   darktable's corners, the model matches darktable-cli to 1.7e-5.
 - **Cost:** no texture reads, a handful of operations per pixel. While off,
   both stages are dormant and leave every photo exactly as it was.
-
-## Licence and credit
-
-GPL-3.0-or-later. The maths is a port of darktable's graduated density module,
-Copyright (C) 2010-2026 darktable developers, GPL-3.0-or-later.
 
 ## Development
 

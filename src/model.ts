@@ -68,6 +68,14 @@ export const RANGES: Readonly<Record<NumericKey, Range>> = {
 
 export const clampTo = (key: NumericKey, v: number): number => Math.min(Math.max(v, RANGES[key].min), RANGES[key].max);
 
+/** A value on its slider's step, within its range, as core's Slider snaps a
+ *  drag: what the slider shows, and what the eyedropper writes. */
+export const snapTo = (key: NumericKey, v: number): number => {
+  const { min, step } = RANGES[key];
+  const decimals = (String(step).split(".")[1] ?? "").length;
+  return Number((Math.round((clampTo(key, v) - min) / step) * step + min).toFixed(decimals));
+};
+
 /** A value to a hundredth, as a slider's value field fits it: what the line's
  *  drag and the presets write. 0.005° or 0.005 % is under a pixel across an
  *  8000 px photo. */

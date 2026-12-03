@@ -8,6 +8,13 @@
 // and zooms as always, and Ctrl/Cmd/Space make them click-through (core's
 // passthrough).
 //
+// A mask's line is drawn on a canvas tool of its own instead (LINE_TOOL):
+// Masking holds the canvas tool while a mask is selected or its tool is armed,
+// and that layer lies over this slot and takes every press there. Holding it
+// lets Masking's armed tool go, as any other tool taking the canvas does, and
+// Masking taking it back takes the line off. On the tool, a plain drag off
+// the line doesn't pan; Ctrl/Cmd/Space still do, as on Masking's own.
+//
 // The line lives in source UV, through the canvas's own mapping, so it stays
 // on the same part of the photo through zoom, pan, crop and straighten. Where
 // darktable's ends fall outside the visible part of the photo, the line is
@@ -20,7 +27,7 @@ import { clampTo, hundredth, toDarktable, type Params } from "./model";
 import { ROTATE_CURSOR_ID } from "./cursor";
 import { React, api } from "./rt";
 import { clipLine, endMark, within } from "./screen";
-import type { OverlayRect } from "./safelight";
+import type { CanvasTool, OverlayRect } from "./safelight";
 import { store } from "./store";
 
 type Part = "a" | "b" | "line";
@@ -86,14 +93,30 @@ const describes = (k: Kept, stage: string, p: Params): boolean => {
   return turn <= 0.005 + 1e-9 && Math.abs(g.offset - p.offset) <= 0.005 + 1e-9;
 };
 
-export function GraduatedLine() {
+function LineOnTool() {
+  return <GraduatedLine onTool />;
+}
+
+/** The canvas tool a mask's line is drawn on while it is on the photo. */
+export const LINE_TOOL: CanvasTool = {
+  overlay: LineOnTool,
+  zoomable: true,
+  onEscape: () => store().getState().edit(false),
+};
+
+/** The line, in the develop-canvas-overlay slot, or with `onTool` on
+ *  LINE_TOOL's layer; the slot's takes and lets go of the tool. */
+export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
   const overlay = api.develop.useDevelopOverlay();
   api.stores.useDevelopStore((s) => s.paramBag);
   api.stores.useDevelopStore((s) => s.params.masks);
-  store()((s) => s.scope);
+  const scope = store()((s) => s.scope);
   const photoId = api.stores.useDevelopStore((s) => s.photoId);
   const panels = store()((s) => s.panels);
   const editingLine = store()((s) => s.editing);
+  const picking = api.develop.usePickDragHeld();
+  const holds = api.develop.useCanvasToolHeld();
+  const took = React.useRef(false);
   const root = React.useRef<HTMLDivElement | null>(null);
   const drag = React.useRef<Drag | null>(null);
   const kept = React.useRef<Kept | null>(null);
@@ -103,13 +126,15 @@ export function GraduatedLine() {
   const target = editing();
   const p = target.read();
   const shown = editingLine && panels > 0 && p.on;
+  const wantsTool = shown && !!photoId && scope !== null;
   const { rect, toScreen, toImage } = overlay;
 
   // darktable keeps the ends where a drag left them; they are dropped once
   // the filter moves some other way.
   const still = kept.current && describes(kept.current, target.stage, p) ? kept.current : null;
   const [ua, ub] = live ? [live.a, live.b] : still ? [still.a, still.b] : pointsFromGrad(toDarktable(p).rotation, p.offset);
-  const ends = shown && photoId && rect && toScreen && toImage ? screenEnds(ua, ub, rect, toScreen) : null;
+  const here = onTool || !holds;
+  const ends = here && shown && photoId && rect && toScreen && toImage ? screenEnds(ua, ub, rect, toScreen) : null;
 
   /** Ends the drag in progress, if any: one undo step for what it wrote. */
   const finish = () => {
@@ -137,7 +162,28 @@ export function GraduatedLine() {
 
   // Escape is held only while the line is on the photo, so it reaches
   // whatever is under this the rest of the time.
-  React.useEffect(() => (shown ? api.ui.onEscape(() => store().getState().edit(false)) : undefined), [shown]);
+  // On the tool, core hands Escape to LINE_TOOL.onEscape.
+  React.useEffect(() => (shown && !onTool ? api.ui.onEscape(() => store().getState().edit(false)) : undefined), [shown]);
+
+  React.useEffect(() => {
+    if (onTool) return;
+    if (!wantsTool) {
+      if (took.current) api.develop.setCanvasTool(null);
+      took.current = false;
+    } else if (!took.current) {
+      took.current = true;
+      api.develop.setCanvasTool(LINE_TOOL);
+    } else if (!holds) {
+      took.current = false;
+      store().getState().edit(false);
+    }
+  }, [wantsTool, holds]);
+  React.useEffect(
+    () => () => {
+      if (took.current) api.develop.setCanvasTool(null);
+    },
+    [],
+  );
 
   if (!ends || !toImage) return null;
   const [sa, sb] = ends;
@@ -149,7 +195,7 @@ export function GraduatedLine() {
   };
 
   const onDown = (part: Part) => (e: PointerEvent<SVGElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || picking) return;
     const at = pointerUv(e);
     if (!at) return;
     e.preventDefault();
@@ -221,7 +267,7 @@ export function GraduatedLine() {
           y2={sb.y}
           stroke="transparent"
           strokeWidth={2 * GRAB}
-          pointerEvents="stroke"
+          pointerEvents={picking ? "none" : "stroke"}
           style={{ cursor: api.cursors.resolve("crop-move"), touchAction: "none" }}
           {...handlers("line")}
         >
@@ -237,7 +283,7 @@ export function GraduatedLine() {
               cy={at.y}
               r={GRAB}
               fill="transparent"
-              pointerEvents="all"
+              pointerEvents={picking ? "none" : "all"}
               style={{ cursor: rotate, touchAction: "none" }}
               {...handlers(part)}
             >

@@ -30,10 +30,11 @@ describe("activate", () => {
     for (const id of [STAGE_ID, MASK_STAGE_ID, PANEL_ID, OVERLAY_ID, ROTATE_CURSOR.id]) expect(id.startsWith(`${manifest.id}.`)).toBe(true);
   });
 
-  // The tone anchor opened in 3.2.5, the panel's ownsBag in 3.2.6, framePoint in 3.2.7.
+  // The tone anchor opened in 3.2.5, the panel's ownsBag in 3.2.6, framePoint in 3.2.7,
+  // usePickDragHeld in 3.2.8, and the Slider and Toggle tooltips in 3.2.9.
   it("keeps the manifest and package versions in step, and needs the core its API calls came in", () => {
     expect(pkg.version).toBe(manifest.version);
-    expect(manifest.minAppVersion).toBe("3.2.8");
+    expect(manifest.minAppVersion).toBe("3.2.9");
     expect(pkg.keywords).toContain("safelight-extension");
   });
 

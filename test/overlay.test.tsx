@@ -151,6 +151,20 @@ describe("GraduatedLine", () => {
     expect(params().offset).toBe(125);
   });
 
+  it("lets a press through to the eyedropper while it holds the pick-drag tool", () => {
+    const { rig, part, params } = setup({ rotation: 20 });
+    act(() => rig.setPickDragHeld(true));
+    for (const name of ["line", "a", "b"] as const) expect(part(name).getAttribute("pointer-events")).toBe("none");
+    press(part("line"), 400, 250, "pointerDown");
+    press(part("line"), 400, 290, "pointerMove");
+    press(part("line"), 400, 290, "pointerUp");
+    expect(params()).toMatchObject({ rotation: 20, offset: 50 });
+    expect(rig.commits).toEqual([]);
+    act(() => rig.setPickDragHeld(false));
+    expect(part("line").getAttribute("pointer-events")).toBe("stroke");
+    expect(part("a").getAttribute("pointer-events")).toBe("all");
+  });
+
   it("a click without a move is no undo step", () => {
     const { rig, part } = setup();
     press(part("line"), 400, 250, "pointerDown");

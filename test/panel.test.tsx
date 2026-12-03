@@ -69,16 +69,32 @@ describe("GraduatedPanel", () => {
     expect(rig.commits).toEqual(["Graduated Density: tint"]);
   });
 
+  it("shows each slider on its step, however finely the value is stored", () => {
+    const { slider, params } = setup(bagPatch({ ...DEFAULT_PARAMS, on: true, rotation: 12.34, offset: 40.06, hue: 36.87804878 }, STAGE_ID));
+    expect(slider("Rotation").value).toBe(12.3);
+    expect(slider("Offset").value).toBe(40.1);
+    expect(slider("Hue").value).toBe(36.9);
+    expect(params()).toMatchObject({ rotation: 12.34, offset: 40.06, hue: 36.87804878 });
+  });
+
+  it("stores an eyedropper pick on the Hue and Saturation sliders' steps", () => {
+    const { rig, view, params } = setup();
+    act(() => rig.colourFields(view.container)[0].onChange({ hue: 36.87804878, saturation: 41.23456 }));
+    expect(params()).toMatchObject({ hue: 36.9, saturation: 41.2 });
+  });
+
   it("samples the photo with the filter off, so the pick is the colour it receives", () => {
     const { rig, view } = setup();
     expect(rig.colourFields(view.container)[0].pick).toEqual({ paramBag: { [`${STAGE_ID}.on`]: false, [`${MASK_STAGE_ID}.on`]: false } });
   });
 
-  it("explains each control in a tooltip", () => {
-    const { view } = setup();
-    for (const el of view.container.querySelectorAll("[data-slider]")) {
-      expect(el.parentElement?.getAttribute("title")).toBeTruthy();
-    }
+  it("explains each control in its own tooltip", () => {
+    const { rig, view } = setup();
+    for (const s of rig.sliders(view.container)) expect(s.title).toBeTruthy();
+    for (const el of view.container.querySelectorAll("[data-slider]")) expect(el.parentElement?.hasAttribute("title")).toBe(false);
+    const toggle = view.container.querySelector("label");
+    expect(toggle?.getAttribute("title")).toBeTruthy();
+    expect(toggle?.parentElement?.hasAttribute("title")).toBe(false);
     expect(view.getByLabelText("Graduated Density presets").getAttribute("title")).toBeTruthy();
   });
 
@@ -140,6 +156,23 @@ describe("GraduatedPanel", () => {
     expect(button().textContent).toBe("Done");
     act(() => void fireEvent.click(button()));
     expect(store().getState().editing).toBe(false);
+  });
+
+  it("offers Edit Line, not Done, while the filter is off, though the line was up", () => {
+    const { view } = setup(bagPatch({ ...DEFAULT_PARAMS, on: true }, STAGE_ID));
+    act(() => store().getState().edit(true));
+    expect(view.getByRole("button").textContent).toBe("Done");
+    act(() => void fireEvent.click(view.getByRole("checkbox")));
+    const button = view.getByRole("button") as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe("Edit Line");
+    expect(button.title).toBe("Show the filter's line on the photo, to move and turn it");
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("pads its body as core's dock panels do", () => {
+    const { view } = setup();
+    expect((view.container.firstElementChild as HTMLElement).style.padding).toBe("12px");
   });
 
   it("counts itself among the panels showing, and takes the line off with the last", () => {

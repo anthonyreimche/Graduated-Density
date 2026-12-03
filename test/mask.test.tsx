@@ -91,7 +91,8 @@ describe("in a mask", () => {
     expect(store().getState()).toMatchObject({ editing: true });
     expect(store().getState().scope?.maskId).toBe("m1");
 
-    const line = render(<GraduatedLine />);
+    render(<GraduatedLine />);
+    const line = renderTool(rig);
     const part = line.container.querySelector('[data-gd-part="line"]');
     if (!part) throw new Error("no line");
     fireEvent.pointerDown(part, { clientX: 400, clientY: 250, pointerId: 1, button: 0 });
@@ -103,4 +104,108 @@ describe("in a mask", () => {
     sub.unmount();
     expect(store().getState().scope).toBeNull();
   });
+
+  // Masking holds the canvas tool while a mask is selected or its tool is
+  // armed, and that layer sits over the develop-canvas-overlay slot: the
+  // mask's line has to be drawn on a canvas tool of its own to take a press.
+  it("holds the canvas tool while a mask's line is on the photo, drawing the line there and not in the slot", () => {
+    const rig = setup();
+    const slot = render(<GraduatedLine />);
+    const sub = render(
+      <rig.MaskScope maskId="m1">
+        <GraduatedPanel />
+      </rig.MaskScope>,
+    );
+    expect(rig.canvasTool()).toBeNull();
+    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    expect(rig.canvasTool()).not.toBeNull();
+    expect(rig.canvasTool()?.zoomable).toBe(true);
+    expect(slot.container.querySelector("[data-gd-part]")).toBeNull();
+    expect(renderTool(rig).container.querySelectorAll("[data-gd-part]")).toHaveLength(3);
+
+    act(() => store().getState().edit(false));
+    expect(rig.canvasTool()).toBeNull();
+  });
+
+  it("lets the canvas tool go when the mask's sub-panel goes", () => {
+    const rig = setup();
+    render(<GraduatedLine />);
+    const sub = render(
+      <rig.MaskScope maskId="m1">
+        <GraduatedPanel />
+      </rig.MaskScope>,
+    );
+    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    expect(rig.canvasTool()).not.toBeNull();
+    act(() => sub.unmount());
+    expect(rig.canvasTool()).toBeNull();
+  });
+
+  it("takes the mask's line off on the canvas tool's Escape", () => {
+    const rig = setup();
+    render(<GraduatedLine />);
+    const sub = render(
+      <rig.MaskScope maskId="m1">
+        <GraduatedPanel />
+      </rig.MaskScope>,
+    );
+    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => rig.canvasTool()?.onEscape?.());
+    expect(store().getState().editing).toBe(false);
+  });
+
+  it("takes the mask's line off when another tool takes the canvas", () => {
+    const rig = setup();
+    render(<GraduatedLine />);
+    const sub = render(
+      <rig.MaskScope maskId="m1">
+        <GraduatedPanel />
+      </rig.MaskScope>,
+    );
+    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => rig.otherTakesCanvas());
+    expect(store().getState().editing).toBe(false);
+    expect(sub.getByRole("button").textContent).toBe("Edit Line");
+  });
+
+  it("leaves the canvas tool alone for the photo's line, which the slot draws", () => {
+    const rig = setup();
+    const slot = render(<GraduatedLine />);
+    act(() => store().getState().panelShown(true));
+    act(() => store().getState().edit(true));
+    expect(rig.canvasTool()).toBeNull();
+    expect(slot.container.querySelectorAll("[data-gd-part]")).toHaveLength(3);
+  });
+
+  it("sits in the mask card without padding of its own, as core's mask sub-panels do", () => {
+    const rig = setup();
+    const sub = render(
+      <rig.MaskScope maskId="m1">
+        <GraduatedPanel />
+      </rig.MaskScope>,
+    );
+    expect((sub.container.firstElementChild as HTMLElement).style.padding).toBe("");
+  });
+
+  it("reads Edit Line in a newly added mask's sub-panel while the photo's line is up", () => {
+    const rig = setup();
+    act(() => store().getState().panelShown(true));
+    act(() => store().getState().edit(true));
+    const sub = render(
+      <rig.MaskScope maskId="m1">
+        <GraduatedPanel />
+      </rig.MaskScope>,
+    );
+    const button = sub.getByRole("button");
+    expect(button.textContent).toBe("Edit Line");
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+  });
 });
+
+/** Draws the canvas tool this extension holds, as core draws a held tool's overlay. */
+function renderTool(rig: Rig) {
+  const tool = rig.canvasTool();
+  if (!tool) throw new Error("no canvas tool held");
+  const Overlay = tool.overlay;
+  return render(<Overlay rect={RECT} />);
+}

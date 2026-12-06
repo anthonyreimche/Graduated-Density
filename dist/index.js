@@ -1,11 +1,5 @@
-//#region src/cursor.ts
-var e = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path d=\"M15 6L18 9L15 12\"/>", t = "graduated-density.rotate", n = {
-	id: t,
-	image: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="3">${e}</g><g stroke="#111" stroke-width="1.4">${e}</g></g></svg>`,
-	hotspotX: 12,
-	hotspotY: 12,
-	fallback: "grab"
-}, r = {
+//#region src/model.ts
+var e = {
 	on: !1,
 	density: 1,
 	hardness: 0,
@@ -13,7 +7,7 @@ var e = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path d
 	offset: 50,
 	hue: 0,
 	saturation: 0
-}, i = {
+}, t = {
 	density: {
 		min: -8,
 		max: 8,
@@ -44,11 +38,11 @@ var e = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path d
 		max: 100,
 		step: .1
 	}
-}, a = (e, t) => Math.min(Math.max(t, i[e].min), i[e].max), o = (e, t) => {
-	let { min: n, step: r } = i[e], o = (String(r).split(".")[1] ?? "").length;
-	return Number((Math.round((a(e, t) - n) / r) * r + n).toFixed(o));
-}, s = (e) => Math.round(e * 100) / 100;
-function c(e) {
+}, n = (e, n) => Math.min(Math.max(n, t[e].min), t[e].max), r = (e, r) => {
+	let { min: i, step: a } = t[e], o = (String(a).split(".")[1] ?? "").length;
+	return Number((Math.round((n(e, r) - i) / a) * a + i).toFixed(o));
+}, i = (e) => Math.round(e * 100) / 100;
+function a(e) {
 	return {
 		density: e.density,
 		hardness: e.hardness,
@@ -58,7 +52,7 @@ function c(e) {
 		saturation: e.saturation / 100
 	};
 }
-function l(e) {
+function o(e) {
 	return {
 		density: e.density,
 		hardness: e.hardness,
@@ -68,10 +62,10 @@ function l(e) {
 		saturation: e.saturation * 100
 	};
 }
-function u(e, t, n) {
+function s(e, t, n) {
 	return n < 1 ? e + (t - e) * n : n < 3 ? t : n < 4 ? e + (t - e) * (4 - n) : e;
 }
-function d(e, t, n) {
+function c(e, t, n) {
 	if (t === 0) return [
 		n,
 		n,
@@ -79,15 +73,15 @@ function d(e, t, n) {
 	];
 	let r = n < .5 ? n * (1 + t) : n + t - n * t, i = 2 * n - r, a = e * 6;
 	return [
-		u(i, r, a < 4 ? a + 2 : a - 4),
-		u(i, r, a),
-		u(i, r, a > 2 ? a - 2 : a + 4)
+		s(i, r, a < 4 ? a + 2 : a - 4),
+		s(i, r, a),
+		s(i, r, a > 2 ? a - 2 : a + 4)
 	];
 }
-function f(e, t) {
-	return d(e / 360, t / 100, .5);
+function l(e, t) {
+	return c(e / 360, t / 100, .5);
 }
-function p(e, t) {
+function u(e, t) {
 	let [n, r, i] = e, a = Math.max(n, r, i), o = a - Math.min(n, r, i), s = Math.min(Math.max(o * 100, 0), 100);
 	if (o === 0) return {
 		hue: t,
@@ -99,7 +93,7 @@ function p(e, t) {
 		saturation: s
 	};
 }
-var m = [
+var d = [
 	.627403895934699,
 	.329283038377884,
 	.043313065687417,
@@ -110,7 +104,7 @@ var m = [
 	.088013307877226,
 	.895595253247624
 ];
-function h(e) {
+function f(e) {
 	let [t, n, r, i, a, o, s, c, l] = e, u = a * l - o * c, d = -(i * l - o * s), f = i * c - a * s, p = t * u + n * d + r * f;
 	return [
 		u / p,
@@ -124,9 +118,9 @@ function h(e) {
 		(t * a - n * i) / p
 	];
 }
-var g = h(m);
-function _(e, t, n) {
-	let r = l({
+var p = f(d);
+function m(e, t, n) {
+	let r = o({
 		density: 1,
 		hardness: 0,
 		rotation: 0,
@@ -140,63 +134,63 @@ function _(e, t, n) {
 		label: t,
 		params: {
 			...r,
-			hue: s(r.hue),
-			saturation: s(r.saturation)
+			hue: i(r.hue),
+			saturation: i(r.saturation)
 		}
 	};
 }
-var v = [
-	_("nd2-soft", "Neutral grey ND2 (soft)", { density: 1 }),
-	_("nd4-soft", "Neutral grey ND4 (soft)", { density: 2 }),
-	_("nd8-soft", "Neutral grey ND8 (soft)", { density: 3 }),
-	_("nd2-hard", "Neutral grey ND2 (hard)", {
+var h = [
+	m("nd2-soft", "Neutral grey ND2 (soft)", { density: 1 }),
+	m("nd4-soft", "Neutral grey ND4 (soft)", { density: 2 }),
+	m("nd8-soft", "Neutral grey ND8 (soft)", { density: 3 }),
+	m("nd2-hard", "Neutral grey ND2 (hard)", {
 		density: 1,
 		hardness: 75
 	}),
-	_("nd4-hard", "Neutral grey ND4 (hard)", {
+	m("nd4-hard", "Neutral grey ND4 (hard)", {
 		density: 2,
 		hardness: 75
 	}),
-	_("nd8-hard", "Neutral grey ND8 (hard)", {
+	m("nd8-hard", "Neutral grey ND8 (hard)", {
 		density: 3,
 		hardness: 75
 	}),
-	_("orange-nd2", "Orange ND2 (soft)", {
+	m("orange-nd2", "Orange ND2 (soft)", {
 		density: 1,
 		hue: .102439,
 		saturation: .8
 	}),
-	_("yellow-nd2", "Yellow ND2 (soft)", {
+	m("yellow-nd2", "Yellow ND2 (soft)", {
 		density: 1,
 		hue: .15122,
 		saturation: .5
 	}),
-	_("purple-nd2", "Purple ND2 (soft)", {
+	m("purple-nd2", "Purple ND2 (soft)", {
 		density: 1,
 		hue: .82439,
 		saturation: .5
 	}),
-	_("green-nd2", "Green ND2 (soft)", {
+	m("green-nd2", "Green ND2 (soft)", {
 		density: 1,
 		hue: .302439,
 		saturation: .5
 	}),
-	_("red-nd2", "Red ND2 (soft)", {
+	m("red-nd2", "Red ND2 (soft)", {
 		density: 1,
 		hue: 0,
 		saturation: .5
 	}),
-	_("blue-nd2", "Blue ND2 (soft)", {
+	m("blue-nd2", "Blue ND2 (soft)", {
 		density: 1,
 		hue: .663415,
 		saturation: .5
 	}),
-	_("brown-nd4", "Brown ND4 (soft)", {
+	m("brown-nd4", "Brown ND4 (soft)", {
 		density: 2,
 		hue: .082927,
 		saturation: .25
 	})
-], y = "graduated-density", b = `${y}.filter`, x = `${y}.local`, S = `${y}.panel`, C = `${y}.line`, w = [
+], g = "graduated-density", _ = `${g}.filter`, v = `${g}.local`, y = `${g}.panel`, b = `${g}.line`, x = [
 	"on",
 	"density",
 	"hardness",
@@ -204,14 +198,14 @@ var v = [
 	"offset",
 	"hue",
 	"saturation"
-], T = [
+], S = [
 	"density",
 	"hardness",
 	"rotation",
 	"offset",
 	"hue",
 	"saturation"
-], E = {
+], C = {
 	on: "Enabled",
 	density: "Density",
 	hardness: "Hardness",
@@ -219,32 +213,32 @@ var v = [
 	offset: "Offset",
 	hue: "Hue",
 	saturation: "Saturation"
-}, D = (e, t) => `${e}.${t}`, O = (e) => w.map((t) => D(e, t)), k = (e) => typeof e == "number" && Number.isFinite(e);
-function A(e, t) {
-	let n = { ...r }, a = e[D(t, "on")];
-	typeof a == "boolean" ? n.on = a : k(a) && (n.on = a >= .5);
-	for (let r of T) {
-		let a = e[D(t, r)];
-		k(a) && (n[r] = Math.min(Math.max(a, i[r].min), i[r].max));
+}, w = (e, t) => `${e}.${t}`, T = (e) => x.map((t) => w(e, t)), E = (e) => typeof e == "number" && Number.isFinite(e);
+function D(n, r) {
+	let i = { ...e }, a = n[w(r, "on")];
+	typeof a == "boolean" ? i.on = a : E(a) && (i.on = a >= .5);
+	for (let e of S) {
+		let a = n[w(r, e)];
+		E(a) && (i[e] = Math.min(Math.max(a, t[e].min), t[e].max));
 	}
-	return n;
+	return i;
 }
-function j(e, t, n = w) {
+function O(e, t, n = x) {
 	let r = {};
-	for (let i of n) r[D(t, i)] = e[i];
+	for (let i of n) r[w(t, i)] = e[i];
 	return r;
 }
 //#endregion
 //#region src/rt.ts
-var M, N;
-function P(e) {
-	N = e, M = e.react;
+var k, A;
+function j(e) {
+	A = e, k = e.react;
 }
 //#endregion
 //#region src/store.ts
-var F = null;
-function I() {
-	F = N.stores.create()((e) => ({
+var M = null;
+function N() {
+	M = A.stores.create()((e) => ({
 		panels: 0,
 		editing: !1,
 		scope: null,
@@ -260,36 +254,36 @@ function I() {
 		leaveMask: (t) => e((e) => e.scope?.maskId === t ? { scope: null } : {})
 	}));
 }
-function L() {
-	if (!F) throw Error("Graduated Density's store is used before activate()");
-	return F;
+function P() {
+	if (!M) throw Error("Graduated Density's store is used before activate()");
+	return M;
 }
 //#endregion
 //#region src/edit.ts
-var R = "Graduated Density", z = (e) => `${R}: ${e}`, B = {
-	stage: b,
-	read: () => A(N.stores.useDevelopStore.getState().paramBag, b),
-	write: (e, t) => N.stores.useDevelopStore.getState().setDynParams(j(e, b, t)),
-	commit: (e) => void N.stores.useDevelopStore.getState().commitEdit(z(e))
+var F = "Graduated Density", I = (e) => `${F}: ${e}`, L = {
+	stage: _,
+	read: () => D(A.stores.useDevelopStore.getState().paramBag, _),
+	write: (e, t) => A.stores.useDevelopStore.getState().setDynParams(O(e, _, t)),
+	commit: (e) => void A.stores.useDevelopStore.getState().commitEdit(I(e))
 };
-function V(e) {
-	let t = e.maskId === null ? b : x;
+function R(e) {
+	let t = e.maskId === null ? _ : v;
 	return {
 		stage: t,
-		read: () => A(e.getParams(), t),
-		write: (n, r) => e.setParams(j(n, t, r)),
-		commit: (t) => e.commit(z(t))
+		read: () => D(e.getParams(), t),
+		write: (n, r) => e.setParams(O(n, t, r)),
+		commit: (t) => e.commit(I(t))
 	};
 }
 function ee() {
-	let e = L().getState().scope;
-	return e ? V(e) : B;
+	let e = P().getState().scope;
+	return e ? R(e) : L;
 }
 //#endregion
 //#region src/line.ts
-var H = (e) => e * Math.PI / 180;
+var z = (e) => e * Math.PI / 180;
 function te(e, t) {
-	let n = H(-e), r = Math.sin(n);
+	let n = z(-e), r = Math.sin(n);
 	if (Math.abs(r) < 1e-9) return e === 0 ? [{
 		x: .1,
 		y: t / 100
@@ -327,20 +321,20 @@ function te(e, t) {
 	};
 	return e < 90 && e > -90 ? a < o ? [d, f] : [f, d] : o < a ? [d, f] : [f, d];
 }
-var U = 1e-4;
-function W(e, t) {
+var B = 1e-4;
+function V(e, t) {
 	let n = t.x - e.x;
-	return n > U || n < -1e-4 ? Math.atan2(t.y - e.y, n) : t.y - e.y <= 0 ? -Math.PI / 2 : Math.PI / 2;
+	return n > B || n < -1e-4 ? Math.atan2(t.y - e.y, n) : t.y - e.y <= 0 ? -Math.PI / 2 : Math.PI / 2;
 }
-function G(e, t) {
-	let n = H(-e), r = Math.sin(n), i = Math.cos(n);
+function H(e, t) {
+	let n = z(-e), r = Math.sin(n), i = Math.cos(n);
 	return (-2 * r * t.x + r - i + 1 + 2 * i * t.y) * 50;
 }
-function K(e, t) {
-	let n = -W(e, t) / Math.PI * 180;
+function U(e, t) {
+	let n = -V(e, t) / Math.PI * 180;
 	return {
 		rotation: n,
-		offset: G(n, e)
+		offset: H(n, e)
 	};
 }
 //#endregion
@@ -363,7 +357,7 @@ function ne(e, t, n) {
 		y: e.y + i * l
 	}];
 }
-var q = (e, t) => e.x >= t.x && e.x <= t.x + t.w && e.y >= t.y && e.y <= t.y + t.h;
+var W = (e, t) => e.x >= t.x && e.x <= t.x + t.w && e.y >= t.y && e.y <= t.y + t.h;
 function re(e, t, n, r, i) {
 	let a = Math.hypot(n.x - t.x, n.y - t.y) || 1, o = (n.x - t.x) / a * i, s = (n.y - t.y) / a * i, c = {
 		x: e.x + r * o,
@@ -380,103 +374,103 @@ function re(e, t, n, r, i) {
 }
 //#endregion
 //#region src/Overlay.tsx
-var ie = 9, ae = 10;
-function oe(e, t, n) {
+var ie = 9;
+function ae(e, t, r) {
 	if (e.part === "line") {
-		let r = {
+		let a = {
 			x: t.x - e.start.x,
 			y: t.y - e.start.y
-		}, i = {
-			x: e.a.x + r.x,
-			y: e.a.y + r.y
 		}, o = {
-			x: e.b.x + r.x,
-			y: e.b.y + r.y
+			x: e.a.x + a.x,
+			y: e.a.y + a.y
+		}, s = {
+			x: e.b.x + a.x,
+			y: e.b.y + a.y
 		};
 		return {
 			patch: {
-				rotation: n.rotation,
-				offset: s(a("offset", G(-n.rotation, i)))
+				rotation: r.rotation,
+				offset: i(n("offset", H(-r.rotation, o)))
 			},
-			a: i,
-			b: o
+			a: o,
+			b: s
 		};
 	}
-	let r = e.part === "a" ? t : e.a, i = e.part === "b" ? t : e.b, o = K(r, i);
+	let a = e.part === "a" ? t : e.a, o = e.part === "b" ? t : e.b, s = U(a, o);
 	return {
 		patch: {
-			rotation: s(a("rotation", o.rotation === 0 ? 0 : -o.rotation)),
-			offset: s(a("offset", o.offset))
+			rotation: i(n("rotation", s.rotation === 0 ? 0 : -s.rotation)),
+			offset: i(n("offset", s.offset))
 		},
-		a: r,
-		b: i
+		a,
+		b: o
 	};
 }
-function se(e, t, n, r) {
+function oe(e, t, n, r) {
 	let i = r(e.x, e.y), a = r(t.x, t.y);
-	return q(i, n) && q(a, n) ? [i, a] : ne(i, a, n);
+	return W(i, n) && W(a, n) ? [i, a] : ne(i, a, n);
 }
-var ce = (e, t, n) => {
+var G = (e, t, n) => {
 	if (e.stage !== t) return !1;
-	let r = K(e.a, e.b);
+	let r = U(e.a, e.b);
 	return Math.abs((r.rotation + n.rotation + 540) % 360 - 180) <= .005 + 1e-9 && Math.abs(r.offset - n.offset) <= .005 + 1e-9;
 };
-function le() {
-	return /* @__PURE__ */ M.createElement(J, { onTool: !0 });
+function K() {
+	return /* @__PURE__ */ k.createElement(q, { onTool: !0 });
 }
-var ue = {
-	overlay: le,
+var se = {
+	overlay: K,
 	zoomable: !0,
-	onEscape: () => L().getState().edit(!1)
+	onEscape: () => P().getState().edit(!1)
 };
-function J({ onTool: e = !1 }) {
-	let n = N.develop.useDevelopOverlay();
-	N.stores.useDevelopStore((e) => e.paramBag), N.stores.useDevelopStore((e) => e.params.masks);
-	let r = L()((e) => e.scope), i = N.stores.useDevelopStore((e) => e.photoId), a = L()((e) => e.panels), o = L()((e) => e.editing), s = N.develop.usePickDragHeld(), l = N.develop.useCanvasToolHeld(), u = M.useRef(!1), d = M.useRef(null), f = M.useRef(null), p = M.useRef(null), [m, h] = M.useState(null), [g, _] = M.useState(null), v = ee(), y = v.read(), b = o && a > 0 && y.on, x = b && !!i && r !== null, { rect: S, toScreen: C, toImage: w } = n, T = p.current && ce(p.current, v.stage, y) ? p.current : null, [E, D] = m ? [m.a, m.b] : T ? [T.a, T.b] : te(c(y).rotation, y.offset), O = (e || !l) && b && i && S && C && w ? se(E, D, S, C) : null, k = () => {
-		let e = f.current;
-		e && (f.current = null, e.last && (p.current = {
+function q({ onTool: e = !1 }) {
+	let t = A.develop.useDevelopOverlay();
+	A.stores.useDevelopStore((e) => e.paramBag), A.stores.useDevelopStore((e) => e.params.masks);
+	let n = P()((e) => e.scope), r = A.stores.useDevelopStore((e) => e.photoId), i = P()((e) => e.panels), o = P()((e) => e.editing), s = A.develop.useCanvasToolHeld(), c = k.useRef(!1), l = k.useRef(null), u = k.useRef(null), d = k.useRef(null), [f, p] = k.useState(null), [m, h] = k.useState(null), g = ee(), _ = g.read(), v = o && i > 0 && _.on, y = v && !!r && n !== null, { rect: b, toScreen: x, toImage: S } = t, C = d.current && G(d.current, g.stage, _) ? d.current : null, [w, T] = f ? [f.a, f.b] : C ? [C.a, C.b] : te(a(_).rotation, _.offset), E = (e || !s) && v && r && b && x && S ? oe(w, T, b, x) : null, D = () => {
+		let e = u.current;
+		e && (u.current = null, e.last && (d.current = {
 			stage: e.target.stage,
 			a: e.last.a,
 			b: e.last.b
-		}), h(null), e.last && e.target.commit(e.part === "line" ? "move line" : "turn line"));
+		}), p(null), e.last && e.target.commit(e.part === "line" ? "move line" : "turn line"));
 	};
-	M.useEffect(() => {
-		f.current = null, p.current = null, h(null);
-	}, [i]);
-	let A = O !== null;
-	if (M.useEffect(() => {
-		A || k();
-	}, [A]), M.useEffect(() => () => k(), []), M.useEffect(() => b && !e ? N.ui.onEscape(() => L().getState().edit(!1)) : void 0, [b]), M.useEffect(() => {
-		e || (x ? u.current ? l || (u.current = !1, L().getState().edit(!1)) : (u.current = !0, N.develop.setCanvasTool(ue)) : (u.current && N.develop.setCanvasTool(null), u.current = !1));
-	}, [x, l]), M.useEffect(() => () => {
-		u.current && N.develop.setCanvasTool(null);
-	}, []), !O || !w) return null;
-	let [j, P] = O, F = (e) => {
-		if (!d.current) return null;
-		let t = N.develop.framePoint(d.current, e.clientX, e.clientY);
-		return w(t.x, t.y);
-	}, I = (e) => (t) => {
-		if (t.button !== 0 || s) return;
-		let n = F(t);
-		n && (t.preventDefault(), t.stopPropagation(), t.currentTarget.setPointerCapture(t.pointerId), f.current = {
+	k.useEffect(() => {
+		u.current = null, d.current = null, p(null);
+	}, [r]);
+	let O = E !== null;
+	if (k.useEffect(() => {
+		O || D();
+	}, [O]), k.useEffect(() => () => D(), []), k.useEffect(() => v && !e ? A.ui.onEscape(() => P().getState().edit(!1)) : void 0, [v]), k.useEffect(() => {
+		e || (y ? c.current ? s || (c.current = !1, P().getState().edit(!1)) : (c.current = !0, A.develop.setCanvasTool(se)) : (c.current && A.develop.setCanvasTool(null), c.current = !1));
+	}, [y, s]), k.useEffect(() => () => {
+		c.current && A.develop.setCanvasTool(null);
+	}, []), !E || !S) return null;
+	let [j, M] = E, N = (e) => {
+		if (!l.current) return null;
+		let t = A.develop.framePoint(l.current, e.clientX, e.clientY);
+		return S(t.x, t.y);
+	}, F = (e) => (t) => {
+		if (t.button !== 0) return;
+		let n = N(t);
+		n && (t.preventDefault(), t.stopPropagation(), t.currentTarget.setPointerCapture(t.pointerId), u.current = {
 			part: e,
 			pointerId: t.pointerId,
 			start: n,
-			a: w(j.x, j.y),
-			b: w(P.x, P.y),
-			target: v,
+			a: S(j.x, j.y),
+			b: S(M.x, M.y),
+			target: g,
 			last: null
 		});
-	}, R = (e) => {
-		let t = f.current;
+	}, I = (e) => {
+		let t = u.current;
 		if (!t || t.pointerId !== e.pointerId || e.buttons === 0) return;
-		let n = F(e);
+		let n = N(e);
 		if (!n || !t.last && n.x === t.start.x && n.y === t.start.y) return;
-		let r = t.target.read(), i = oe(t, n, r);
+		let r = t.target.read(), i = ae(t, n, r);
 		t.last = {
 			a: i.a,
 			b: i.b
-		}, h(t.last), t.target.write({
+		}, p(t.last), t.target.write({
 			...r,
 			...i.patch,
 			on: !0
@@ -485,37 +479,27 @@ function J({ onTool: e = !1 }) {
 			"offset",
 			"on"
 		]);
-	}, z = (e) => {
-		let t = f.current;
-		t && t.pointerId === e.pointerId && (e.currentTarget.hasPointerCapture(e.pointerId) && e.currentTarget.releasePointerCapture(e.pointerId), k());
-	}, B = f.current?.part ?? null, V = (e) => B ? B === e : g === e, H = V("line"), U = (e) => ({
-		onPointerDown: I(e),
-		onPointerMove: R,
-		onPointerUp: z,
-		onPointerCancel: z,
-		onLostPointerCapture: z,
-		onPointerEnter: () => _(e),
-		onPointerLeave: () => _((t) => t === e ? null : t)
-	}), W = (e) => {
-		let t = re(e === "a" ? j : P, j, P, e === "a" ? 1 : -1, ie), n = V(e);
-		return /* @__PURE__ */ M.createElement("polygon", {
-			"data-gd-mark": e,
-			points: t.map((e) => `${e.x},${e.y}`).join(" "),
-			fill: `rgba(255,255,255,${n ? 1 : .5})`,
-			stroke: `rgba(0,0,0,${n ? 1 : .5})`,
-			strokeWidth: 1,
-			pointerEvents: "none"
-		});
-	}, G = N.cursors.resolve(t);
-	return /* @__PURE__ */ M.createElement("div", {
-		ref: d,
+	}, L = (e) => {
+		let t = u.current;
+		t && t.pointerId === e.pointerId && (e.currentTarget.hasPointerCapture(e.pointerId) && e.currentTarget.releasePointerCapture(e.pointerId), D());
+	}, R = u.current?.part ?? null, z = (e) => R ? R === e : m === e, B = (e) => ({
+		onPointerDown: F(e),
+		onPointerMove: I,
+		onPointerUp: L,
+		onPointerCancel: L,
+		onLostPointerCapture: L,
+		onPointerEnter: () => h(e),
+		onPointerLeave: () => h((t) => t === e ? null : t)
+	}), { HandleDot: V, HandleLine: H, HandleShape: U } = A.develop;
+	return /* @__PURE__ */ k.createElement("div", {
+		ref: l,
 		style: {
 			position: "absolute",
 			inset: 0,
 			overflow: "hidden",
 			pointerEvents: "none"
 		}
-	}, /* @__PURE__ */ M.createElement("svg", {
+	}, /* @__PURE__ */ k.createElement("svg", {
 		width: "100%",
 		height: "100%",
 		style: {
@@ -523,191 +507,147 @@ function J({ onTool: e = !1 }) {
 			inset: 0,
 			overflow: "visible"
 		}
-	}, /* @__PURE__ */ M.createElement("line", {
-		x1: j.x,
-		y1: j.y,
-		x2: P.x,
-		y2: P.y,
-		stroke: "rgba(0,0,0,0.8)",
-		strokeWidth: H ? 5 : 3,
-		strokeLinecap: "round",
-		pointerEvents: "none"
-	}), /* @__PURE__ */ M.createElement("line", {
-		x1: j.x,
-		y1: j.y,
-		x2: P.x,
-		y2: P.y,
-		stroke: "rgba(255,255,255,0.8)",
-		strokeWidth: H ? 2 : 1,
-		strokeLinecap: "round",
-		pointerEvents: "none"
-	}), W("a"), W("b"), /* @__PURE__ */ M.createElement("line", {
+	}, /* @__PURE__ */ k.createElement(H, {
 		"data-gd-part": "line",
-		x1: j.x,
-		y1: j.y,
-		x2: P.x,
-		y2: P.y,
-		stroke: "transparent",
-		strokeWidth: 20,
-		pointerEvents: s ? "none" : "stroke",
-		style: {
-			cursor: N.cursors.resolve("crop-move"),
-			touchAction: "none"
-		},
-		...U("line")
-	}, /* @__PURE__ */ M.createElement("title", null, "Drag to move the filter's line")), ["a", "b"].map((e) => {
-		let t = e === "a" ? j : P;
-		return /* @__PURE__ */ M.createElement("circle", {
-			key: e,
-			"data-gd-part": e,
-			cx: t.x,
-			cy: t.y,
-			r: ae,
-			fill: "transparent",
-			pointerEvents: s ? "none" : "all",
-			style: {
-				cursor: G,
-				touchAction: "none"
-			},
-			...U(e)
-		}, /* @__PURE__ */ M.createElement("title", null, "Drag to turn the filter's line about its other end"));
-	})));
+		from: j,
+		to: M,
+		hot: z("line"),
+		title: "Drag to move the filter's line",
+		...B("line")
+	}), ["a", "b"].map((e) => {
+		let t = e === "a" ? 1 : -1;
+		return /* @__PURE__ */ k.createElement(U, {
+			key: `mark-${e}`,
+			"data-gd-mark": e,
+			points: re(e === "a" ? j : M, j, M, t, ie),
+			closed: !0,
+			filled: !0,
+			hot: z(e)
+		});
+	}), ["a", "b"].map((e) => /* @__PURE__ */ k.createElement(V, {
+		key: e,
+		"data-gd-part": e,
+		at: e === "a" ? j : M,
+		cursor: "crop-rotate",
+		hot: z(e),
+		title: "Drag to turn the filter's line about its other end",
+		...B(e)
+	}))));
 }
 //#endregion
 //#region src/Panel.tsx
-var Y = {
-	on: "Switch the filter on or off",
+var ce = {
 	density: "How many stops (EV) the filter darkens its side of the line by; below zero it brightens the other side instead",
 	hardness: "How quickly the filter fades in across the line, in percent: 0 spreads it over the whole frame, 100 over about a tenth of it",
 	rotation: "Turns the filter's line, in degrees. Drag an end of the line on the photo to turn it there",
 	offset: "Where the line crosses the frame, in percent: 50 runs through the centre. Drag the line on the photo to move it",
 	hue: "The colour of the filter's tint, in degrees",
 	saturation: "How strong the tint is, in percent: 0 is a neutral grey filter"
-}, de = `linear-gradient(to right, ${[
-	0,
-	60,
-	120,
-	180,
-	240,
-	300,
-	360
-].map((e) => `hsl(${e}, 100%, 50%)`).join(", ")})`, fe = (e) => `linear-gradient(to right, rgb(51, 51, 51), hsl(${e}, 100%, 50%))`, pe = "The colour of the filter's tint. Click for the picker, or the eyedropper to take the colour from the photo; Hue and Saturation below fine-tune it", me = { paramBag: {
-	[D(b, "on")]: !1,
-	[D(x, "on")]: !1
-} }, he = /* @__PURE__ */ new Set(["rotation", "offset"]);
-function X() {
-	let { Slider: e } = N.components, { Button: t, ColourField: n, Select: a, Stack: s, Toggle: c } = N.ui, l = N.develop.useParamScope(), u = V(l), d = u.read(), m = l.maskId, h = L()((e) => (e.scope?.maskId ?? null) === m), g = L()((e) => e.editing) && h && d.on;
-	M.useEffect(() => (L().getState().panelShown(!0), () => L().getState().panelShown(!1)), []), M.useEffect(() => {
-		if (m !== null) return L().getState().editScope(l), () => L().getState().leaveMask(m);
-	}, [m]);
+}, le = "The colour of the filter's tint. Click for the picker, or the eyedropper to take the colour from the photo; Hue and Saturation below fine-tune it", ue = { paramBag: {
+	[w(_, "on")]: !1,
+	[w(v, "on")]: !1
+} }, de = /* @__PURE__ */ new Set(["rotation", "offset"]);
+function J() {
+	let { Slider: n } = A.components, { Button: i, ColourField: a, Select: o, Stack: s } = A.ui, c = A.develop.useParamScope(), d = R(c), f = d.read(), p = c.maskId, m = P()((e) => (e.scope?.maskId ?? null) === p), g = P()((e) => e.editing) && m;
+	k.useEffect(() => (P().getState().panelShown(!0), () => P().getState().panelShown(!1)), []), k.useEffect(() => {
+		if (p !== null) return P().getState().editScope(c), () => P().getState().leaveMask(p);
+	}, [p]);
 	let _ = (e) => {
-		h || L().getState().editScope(m === null ? null : l), e && L().getState().edit(!0);
-	}, y = (e, t) => {
-		let n = u.read();
-		u.write({
-			...n,
-			[e]: Math.min(Math.max(t, i[e].min), i[e].max),
-			on: !0
-		}, [e, "on"]), _(!n.on || he.has(e));
-	}, b = (e) => {
-		let t = u.read(), n = o("hue", e.hue), r = o("saturation", e.saturation ?? t.saturation);
-		u.write({
+		m || P().getState().editScope(p === null ? null : c), e && P().getState().edit(!0);
+	}, v = (e, n) => {
+		let r = d.read();
+		d.write({
+			...r,
+			[e]: Math.min(Math.max(n, t[e].min), t[e].max)
+		}, [e]), _(de.has(e));
+	}, y = (e) => {
+		let t = d.read(), n = r("hue", e.hue), i = r("saturation", e.saturation ?? t.saturation);
+		d.write({
 			...t,
 			hue: n,
-			saturation: r,
-			on: !0
-		}, [
-			"hue",
-			"saturation",
-			"on"
-		]), _(!t.on);
-	}, x = (t, n) => {
-		let a = i[t];
-		return /* @__PURE__ */ M.createElement(e, {
-			key: t,
-			label: E[t],
-			title: Y[t],
-			value: o(t, d[t]),
-			min: a.min,
-			max: a.max,
-			step: a.step,
-			defaultValue: r[t],
-			trackBackground: n,
-			onChange: (e) => y(t, e),
-			onCommit: () => u.commit(E[t].toLowerCase())
+			saturation: i
+		}, ["hue", "saturation"]), _(!1);
+	}, b = (i, a) => {
+		let o = t[i];
+		return /* @__PURE__ */ k.createElement(n, {
+			key: i,
+			label: C[i],
+			title: ce[i],
+			value: r(i, f[i]),
+			min: o.min,
+			max: o.max,
+			step: o.step,
+			defaultValue: e[i],
+			trackBackground: a,
+			onChange: (e) => v(i, e),
+			onCommit: () => d.commit(C[i].toLowerCase())
 		});
 	};
-	return /* @__PURE__ */ M.createElement(s, {
+	return /* @__PURE__ */ k.createElement(s, {
 		gap: 6,
-		style: m === null ? { padding: 12 } : void 0
-	}, /* @__PURE__ */ M.createElement(c, {
-		checked: d.on,
-		label: E.on,
-		title: Y.on,
-		onChange: (e) => {
-			u.write({
-				...u.read(),
-				on: e
-			}, ["on"]), u.commit(e ? "on" : "off"), e && _(!0);
-		}
-	}), /* @__PURE__ */ M.createElement(s, { gap: 2 }, x("density"), x("hardness"), x("rotation"), x("offset")), /* @__PURE__ */ M.createElement(s, { gap: 2 }, /* @__PURE__ */ M.createElement(n, {
+		style: p === null ? { padding: 12 } : void 0
+	}, /* @__PURE__ */ k.createElement(s, { gap: 2 }, b("density"), b("hardness"), b("rotation"), b("offset")), /* @__PURE__ */ k.createElement(s, { gap: 2 }, /* @__PURE__ */ k.createElement(a, {
 		label: "Tint",
-		title: pe,
-		hue: d.hue,
-		saturation: d.saturation,
-		toRgb: (e, t) => f(e, t),
+		title: le,
+		hue: f.hue,
+		saturation: f.saturation,
+		toRgb: (e, t) => l(e, t),
 		fromRgb: (e) => ({
-			...p(e, u.read().hue),
+			...u(e, d.read().hue),
 			lightness: 50
 		}),
-		pick: me,
-		onChange: b,
-		onCommit: () => u.commit("tint")
-	}), x("hue", de), x("saturation", fe(d.hue))), /* @__PURE__ */ M.createElement(a, {
+		pick: ue,
+		onChange: y,
+		onCommit: () => d.commit("tint")
+	}), b("hue", A.ui.gradients.hue()), b("saturation", A.ui.gradients.saturation(f.hue, { neutral: [
+		.2,
+		.2,
+		.2
+	] }))), /* @__PURE__ */ k.createElement(o, {
 		value: "",
 		placeholder: "Presets",
 		ariaLabel: "Graduated Density presets",
 		title: "Neutral and tinted filters of one, two and three stops, soft or hard. The line stays where it is",
-		options: v.map((e) => ({
+		options: h.map((e) => ({
 			value: e.id,
 			label: e.label
 		})),
 		onChange: (e) => {
-			let t = v.find((t) => t.id === e);
+			let t = h.find((t) => t.id === e);
 			if (!t) return;
-			let n = u.read();
-			u.write({
+			let n = d.read();
+			d.write({
 				...n,
 				...t.params,
 				rotation: n.rotation,
-				offset: n.offset,
-				on: !0
+				offset: n.offset
 			}, [
-				"on",
 				"density",
 				"hardness",
 				"hue",
 				"saturation"
-			]), u.commit(t.label), _(!n.on);
+			]), d.commit(t.label), _(!1);
 		}
-	}), /* @__PURE__ */ M.createElement(t, {
+	}), /* @__PURE__ */ k.createElement(i, {
 		size: "sm",
 		full: !0,
 		active: g,
-		disabled: !d.on,
 		title: g ? "Take the line off the photo (Esc)" : "Show the filter's line on the photo, to move and turn it",
 		onClick: () => {
-			if (g) return L().getState().edit(!1);
+			if (g) return P().getState().edit(!1);
 			_(!0);
 		}
 	}, g ? "Done" : "Edit Line"));
 }
-function ge(e) {
-	e.write({ ...r }, Object.keys(E)), e.commit("reset"), L().getState().edit(!1);
+function fe(e, t) {
+	e && (P().getState().editScope(t.maskId === null ? null : t), P().getState().edit(!0));
+}
+function pe(t) {
+	t.write({ ...e }, Object.keys(C)), t.commit("reset"), P().getState().edit(!1);
 }
 //#endregion
 //#region src/glsl.ts
-function Z(e) {
+function Y(e) {
 	return `mat3(${[
 		0,
 		1,
@@ -718,7 +658,7 @@ function Z(e) {
 		2
 	].map((n) => e[n * 3 + t])).map((e) => e.toPrecision(17)).join(", ")})`;
 }
-var _e = `
+var me = `
 float gdChannel(float m1, float m2, float h6) {
   if (h6 < 1.0) return m1 + (m2 - m1) * h6;
   if (h6 < 3.0) return m2;
@@ -745,96 +685,102 @@ vec3 gdFilter(vec3 rgb, vec2 uv, float aspect, float gdEv, float gdHard, float g
     ? 1.0 / (tint + (1.0 - tint) * exp2(gdEv * w))
     : tint + (1.0 - tint) * exp2(-gdEv * (1.0 - w));
   if (gdSatPct == 0.0) return rgb * gain;
-  const mat3 to2020 = ${Z(m)};
-  const mat3 to709 = ${Z(g)};
+  const mat3 to2020 = ${Y(d)};
+  const mat3 to709 = ${Y(p)};
   return to709 * (gain * (to2020 * rgb));
 }
-`, ve = "if (on) {\n  lin = gdFilter(lin, srcUv, uImageAspect, density, hardness, rotation, offset, hue, saturation);\n}";
+`, X = "if (on) {\n  lin = gdFilter(lin, srcUv, uImageAspect, density, hardness, rotation, offset, hue, saturation);\n}";
 //#endregion
 //#region src/stage.ts
-function ye() {
+function he() {
 	return [{
 		key: "on",
 		glslType: "bool",
-		default: r.on,
-		label: E.on
-	}, ...T.map((e) => ({
-		key: e,
+		default: e.on,
+		label: C.on
+	}, ...S.map((n) => ({
+		key: n,
 		glslType: "float",
-		default: r[e],
-		range: { ...i[e] },
-		label: E[e]
+		default: e[n],
+		range: { ...t[n] },
+		label: C[n],
+		...n === "hue" ? { display: { unit: "°" } } : {}
 	}))];
 }
-var Q = (e) => ({
+var Z = (e) => ({
 	id: e,
-	glsl: ve,
-	helpers: _e,
-	uniforms: ye(),
+	glsl: X,
+	helpers: me,
+	uniforms: he(),
 	dormantWhen: { on: !1 },
 	presetScope: "global"
 });
-function be() {
+function ge() {
 	return {
-		...Q(b),
+		...Z(_),
 		name: "Graduated Density",
 		phase: "scene-linear",
 		anchor: "tone",
 		priority: 5
 	};
 }
-function xe() {
+function _e() {
 	return {
-		...Q(x),
+		...Z(v),
 		name: "Graduated Density in masks",
 		phase: "scene-linear",
 		priority: 5,
 		mask: { maskable: !0 }
 	};
 }
-function Se() {
-	return [be(), xe()];
+function Q() {
+	return [ge(), _e()];
 }
 //#endregion
 //#region src/index.tsx
 var $ = null;
-function Ce(e) {
-	P(e), I(), $ = e, e.registerCursor(n);
-	for (let t of Se()) e.registerProcessingStage(t);
+function ve(e) {
+	j(e), N(), $ = e;
+	for (let t of Q()) e.registerProcessingStage(t);
 	e.registerPanel({
-		id: S,
+		id: y,
 		title: "Graduated Density",
-		component: X,
+		component: J,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: () => ge(B),
-		ownsBag: [`${b}.`],
+		onReset: () => pe(L),
+		ownsBag: [`${_}.`],
 		mask: {
-			component: X,
-			owns: O(x)
+			component: J,
+			owns: T(v)
+		},
+		switch: {
+			param: w(_, "on"),
+			maskParam: w(v, "on"),
+			onFlip: fe
 		}
 	}), e.registerSlot({
-		id: C,
+		id: b,
 		slot: "develop-canvas-overlay",
-		component: J
+		component: q
 	});
 }
-function we() {
+function ye() {
 	let e = $;
 	if (e) {
 		$ = null;
 		try {
-			for (let t of Se()) e.unregisterProcessingStage(t.id);
+			for (let t of Q()) e.unregisterProcessingStage(t.id);
 		} catch (e) {
 			console.warn("[graduated-density] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { y as EXT_ID, S as PANEL_ID, Ce as activate, we as deactivate };
+export { g as EXT_ID, y as PANEL_ID, ve as activate, ye as deactivate };
 
 //# sourceMappingURL=index.js.map

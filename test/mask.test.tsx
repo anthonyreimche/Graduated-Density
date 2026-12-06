@@ -10,7 +10,7 @@ import { GraduatedLine } from "../src/Overlay";
 import { GraduatedPanel } from "../src/Panel";
 import { MASK_STAGE_ID, STAGE_ID, bagPatch, readParams, stageKeys } from "../src/params";
 import { React } from "../src/rt";
-import type { Mask } from "../src/safelight";
+import type { Mask, ParamScope } from "../src/safelight";
 import { store } from "../src/store";
 import { fakeApi, type Rig } from "./support/fake-api";
 
@@ -23,9 +23,9 @@ function maskOf(id: string, bag: Record<string, unknown> = {}): Mask {
 const maskParams = (rig: Rig, id: string) =>
   readParams(rig.masks().find((m) => m.id === id)?.bag ?? {}, MASK_STAGE_ID);
 
-function setup() {
+function setup(maskOn = false) {
   const rig = fakeApi(bagPatch({ ...DEFAULT_PARAMS, on: true, density: 2 }, STAGE_ID));
-  rig.setMasks([maskOf("m1", bagPatch(DEFAULT_PARAMS, MASK_STAGE_ID))]);
+  rig.setMasks([maskOf("m1", bagPatch({ ...DEFAULT_PARAMS, on: maskOn }, MASK_STAGE_ID))]);
   activate(rig.api);
   act(() => rig.setImageRect(RECT));
   return rig;
@@ -50,7 +50,7 @@ describe("in a mask", () => {
   });
 
   it("edits the mask's tint through the field, not the photo's", () => {
-    const rig = setup();
+    const rig = setup(true);
     const view = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
@@ -64,8 +64,8 @@ describe("in a mask", () => {
     expect(field.pick).toEqual({ paramBag: { [`${STAGE_ID}.on`]: false, [`${MASK_STAGE_ID}.on`]: false } });
   });
 
-  it("edits the mask's filter, not the photo's, and switches it on", () => {
-    const rig = setup();
+  it("edits the mask's filter, not the photo's", () => {
+    const rig = setup(true);
     const view = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
@@ -81,13 +81,13 @@ describe("in a mask", () => {
   });
 
   it("hands the line to the mask while its sub-panel shows, and back to the photo after", () => {
-    const rig = setup();
+    const rig = setup(true);
     const sub = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
       </rig.MaskScope>,
     );
-    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => void fireEvent.click(sub.getByRole("button", { name: "Edit Line" })));
     expect(store().getState()).toMatchObject({ editing: true });
     expect(store().getState().scope?.maskId).toBe("m1");
 
@@ -109,7 +109,7 @@ describe("in a mask", () => {
   // armed, and that layer sits over the develop-canvas-overlay slot: the
   // mask's line has to be drawn on a canvas tool of its own to take a press.
   it("holds the canvas tool while a mask's line is on the photo, drawing the line there and not in the slot", () => {
-    const rig = setup();
+    const rig = setup(true);
     const slot = render(<GraduatedLine />);
     const sub = render(
       <rig.MaskScope maskId="m1">
@@ -117,7 +117,7 @@ describe("in a mask", () => {
       </rig.MaskScope>,
     );
     expect(rig.canvasTool()).toBeNull();
-    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => void fireEvent.click(sub.getByRole("button", { name: "Edit Line" })));
     expect(rig.canvasTool()).not.toBeNull();
     expect(rig.canvasTool()?.zoomable).toBe(true);
     expect(slot.container.querySelector("[data-gd-part]")).toBeNull();
@@ -128,41 +128,41 @@ describe("in a mask", () => {
   });
 
   it("lets the canvas tool go when the mask's sub-panel goes", () => {
-    const rig = setup();
+    const rig = setup(true);
     render(<GraduatedLine />);
     const sub = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
       </rig.MaskScope>,
     );
-    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => void fireEvent.click(sub.getByRole("button", { name: "Edit Line" })));
     expect(rig.canvasTool()).not.toBeNull();
     act(() => sub.unmount());
     expect(rig.canvasTool()).toBeNull();
   });
 
   it("takes the mask's line off on the canvas tool's Escape", () => {
-    const rig = setup();
+    const rig = setup(true);
     render(<GraduatedLine />);
     const sub = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
       </rig.MaskScope>,
     );
-    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => void fireEvent.click(sub.getByRole("button", { name: "Edit Line" })));
     act(() => rig.canvasTool()?.onEscape?.());
     expect(store().getState().editing).toBe(false);
   });
 
   it("takes the mask's line off when another tool takes the canvas", () => {
-    const rig = setup();
+    const rig = setup(true);
     render(<GraduatedLine />);
     const sub = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
       </rig.MaskScope>,
     );
-    act(() => void fireEvent.click(sub.getByRole("checkbox")));
+    act(() => void fireEvent.click(sub.getByRole("button", { name: "Edit Line" })));
     act(() => rig.otherTakesCanvas());
     expect(store().getState().editing).toBe(false);
     expect(sub.getByRole("button").textContent).toBe("Edit Line");
@@ -187,18 +187,31 @@ describe("in a mask", () => {
     expect((sub.container.firstElementChild as HTMLElement).style.padding).toBe("");
   });
 
-  it("reads Edit Line in a newly added mask's sub-panel while the photo's line is up", () => {
+  it("puts the mask's line on the photo when the mask's filter is switched on from its card", () => {
+    const rig = setup(true);
+    let scope: ParamScope | null = null;
+    function Capture() {
+      scope = rig.api.develop.useParamScope();
+      return null;
+    }
+    render(
+      <rig.MaskScope maskId="m1">
+        <Capture />
+      </rig.MaskScope>,
+    );
+    act(() => rig.panels[0].switch?.onFlip?.(true, scope!));
+    expect(store().getState().editing).toBe(true);
+    expect(store().getState().scope?.maskId).toBe("m1");
+  });
+
+  it("draws no switch of its own in a mask's sub-panel: core's sits in the card's header", () => {
     const rig = setup();
-    act(() => store().getState().panelShown(true));
-    act(() => store().getState().edit(true));
     const sub = render(
       <rig.MaskScope maskId="m1">
         <GraduatedPanel />
       </rig.MaskScope>,
     );
-    const button = sub.getByRole("button");
-    expect(button.textContent).toBe("Edit Line");
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(sub.queryByRole("switch")).toBeNull();
   });
 });
 

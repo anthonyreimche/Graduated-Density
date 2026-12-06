@@ -1,18 +1,22 @@
 // The panel: sliders write live and commit on release, moving one switches
 // the filter on, presets keep the line, and the line goes on the photo when
-// the filter switches on or the line is turned or moved.
+// the filter switches on (core's switch, in the panel's header) or the line is
+// turned or moved.
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { activate, deactivate } from "../src/index";
 import { DEFAULT_PARAMS, PRESETS } from "../src/model";
-import { GraduatedPanel, HUE_TRACK } from "../src/Panel";
+import { GraduatedPanel } from "../src/Panel";
 import { MASK_STAGE_ID, STAGE_ID, bagPatch, readParams } from "../src/params";
 import { React } from "../src/rt";
 import { store } from "../src/store";
-import { fakeApi } from "./support/fake-api";
+import { fakeApi, gradients } from "./support/fake-api";
+import { largestDifference } from "./support/gradient-colours";
 
-function setup(initial: Record<string, unknown> = {}) {
+const ON = bagPatch({ ...DEFAULT_PARAMS, on: true }, STAGE_ID);
+
+function setup(initial: Record<string, unknown> = ON) {
   const rig = fakeApi(initial);
   activate(rig.api);
   const view = render(<GraduatedPanel />);
@@ -40,7 +44,7 @@ describe("GraduatedPanel", () => {
       ["Hue", 0],
       ["Saturation", 0],
     ]);
-    expect(view.getByLabelText("Enabled")).not.toBeNull();
+    expect(view.queryByRole("switch")).toBeNull();
   });
 
   it("offers a Tint colour field above Hue and Saturation, showing the filter's tint", () => {
@@ -92,13 +96,10 @@ describe("GraduatedPanel", () => {
     const { rig, view } = setup();
     for (const s of rig.sliders(view.container)) expect(s.title).toBeTruthy();
     for (const el of view.container.querySelectorAll("[data-slider]")) expect(el.parentElement?.hasAttribute("title")).toBe(false);
-    const toggle = view.container.querySelector("label");
-    expect(toggle?.getAttribute("title")).toBeTruthy();
-    expect(toggle?.parentElement?.hasAttribute("title")).toBe(false);
     expect(view.getByLabelText("Graduated Density presets").getAttribute("title")).toBeTruthy();
   });
 
-  it("writes a drag live, switches the filter on, and commits once on release", () => {
+  it("writes a drag live and commits once on release", () => {
     const { rig, slider, params } = setup();
     act(() => slider("Density").onChange(1.4));
     act(() => slider("Density").onChange(2.2));
@@ -108,7 +109,16 @@ describe("GraduatedPanel", () => {
     expect(rig.commits).toEqual(["Graduated Density: density"]);
   });
 
-  it("puts the line on the photo when the filter switches on, and when the line is turned or moved", () => {
+  it("puts the photo's line on the photo when the filter is switched on from the panel's header, and not when it is switched off", () => {
+    const { rig } = setup(bagPatch({ ...DEFAULT_PARAMS, on: false }, STAGE_ID));
+    const onFlip = rig.panels[0].switch?.onFlip;
+    act(() => onFlip?.(false, rig.photoScope));
+    expect(store().getState().editing).toBe(false);
+    act(() => onFlip?.(true, rig.photoScope));
+    expect(store().getState()).toMatchObject({ editing: true, scope: null });
+  });
+
+  it("puts the line on the photo when the line is turned or moved", () => {
     const { slider } = setup(bagPatch({ ...DEFAULT_PARAMS, on: true }, STAGE_ID));
     act(() => slider("Hardness").onChange(30));
     expect(store().getState().editing).toBe(false);
@@ -117,16 +127,6 @@ describe("GraduatedPanel", () => {
     act(() => store().getState().edit(false));
     act(() => slider("Offset").onChange(40));
     expect(store().getState().editing).toBe(true);
-  });
-
-  it("switches on and off with the toggle, one undo step each", () => {
-    const { rig, view, params } = setup();
-    act(() => void fireEvent.click(view.getByRole("checkbox")));
-    expect(params().on).toBe(true);
-    expect(store().getState().editing).toBe(true);
-    act(() => void fireEvent.click(view.getByRole("checkbox")));
-    expect(params().on).toBe(false);
-    expect(rig.commits).toEqual(["Graduated Density: on", "Graduated Density: off"]);
   });
 
   it("applies a preset's density, hardness and tint, keeps the line, and commits under its name", () => {
@@ -138,36 +138,30 @@ describe("GraduatedPanel", () => {
     expect(rig.commits).toEqual(["Graduated Density: Orange ND2 (soft)"]);
   });
 
-  it("draws the hue track and a saturation track ending at the hue", () => {
-    const { slider } = setup(bagPatch({ ...DEFAULT_PARAMS, hue: 120 }, STAGE_ID));
-    expect(slider("Hue").trackBackground).toBe(HUE_TRACK);
-    expect(slider("Saturation").trackBackground).toContain("hsl(120, 100%, 50%)");
+  it("draws the hue track and a saturation track ending at the hue, from core's gradients", () => {
+    const { slider } = setup(bagPatch({ ...DEFAULT_PARAMS, on: true, hue: 120 }, STAGE_ID));
+    expect(slider("Hue").trackBackground).toBe(gradients.hue());
+    expect(slider("Saturation").trackBackground).toBe(gradients.saturation(120, { neutral: [0.2, 0.2, 0.2] }));
   });
 
-  it("offers Edit Line only while the filter is on, and turns into Done", () => {
+  it("shows the colours the hand-built tracks showed", () => {
+    const oldHue = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h}, 100%, 50%)`).join(", ")})`;
+    expect(largestDifference(gradients.hue(), oldHue)).toBeLessThanOrEqual(1);
+    for (const hue of [0, 37, 120, 200, 305]) {
+      const oldSaturation = `linear-gradient(to right, rgb(51, 51, 51), hsl(${hue}, 100%, 50%))`;
+      expect(largestDifference(gradients.saturation(hue, { neutral: [0.2, 0.2, 0.2] }), oldSaturation)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("offers Edit Line, which turns into Done", () => {
     const { view } = setup();
     const button = () => view.getByRole("button");
-    expect((button() as HTMLButtonElement).disabled).toBe(true);
-    act(() => void fireEvent.click(view.getByRole("checkbox")));
-    act(() => store().getState().edit(false));
     expect(button().textContent).toBe("Edit Line");
     act(() => void fireEvent.click(button()));
     expect(store().getState().editing).toBe(true);
     expect(button().textContent).toBe("Done");
     act(() => void fireEvent.click(button()));
     expect(store().getState().editing).toBe(false);
-  });
-
-  it("offers Edit Line, not Done, while the filter is off, though the line was up", () => {
-    const { view } = setup(bagPatch({ ...DEFAULT_PARAMS, on: true }, STAGE_ID));
-    act(() => store().getState().edit(true));
-    expect(view.getByRole("button").textContent).toBe("Done");
-    act(() => void fireEvent.click(view.getByRole("checkbox")));
-    const button = view.getByRole("button") as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    expect(button.textContent).toBe("Edit Line");
-    expect(button.title).toBe("Show the filter's line on the photo, to move and turn it");
-    expect(button.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("pads its body as core's dock panels do", () => {

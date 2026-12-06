@@ -57,6 +57,39 @@ const onHundredths = (x: number) => expect(Math.abs(x * 100 - Math.round(x * 100
 const screen = (u: number, v: number) => ({ x: RECT.x + u * RECT.w, y: RECT.y + v * RECT.h });
 
 describe("GraduatedLine", () => {
+  it("draws the line and its ends with core's handles: the line moves, an end turns", () => {
+    const { part } = setup();
+    expect(part("line").getAttribute("data-handle")).toBe("line");
+    expect(part("line").getAttribute("data-cursor")).toBe("crop-move");
+    expect(part("line").querySelector("title")?.textContent).toBe("Drag to move the filter's line");
+    for (const name of ["a", "b"] as const) {
+      expect(part(name).getAttribute("data-handle")).toBe("dot");
+      expect(part(name).getAttribute("data-cursor")).toBe("crop-rotate");
+      expect(part(name).querySelector("title")?.textContent).toBe("Drag to turn the filter's line about its other end");
+    }
+  });
+
+  it("marks the clear side at each end with core's filled triangle, lit with its end", () => {
+    const { view, part } = setup();
+    const mark = (name: "a" | "b") => view.container.querySelector(`[data-gd-mark="${name}"]`)!;
+    for (const name of ["a", "b"] as const) {
+      expect(mark(name).getAttribute("data-handle")).toBe("shape");
+      expect(mark(name).getAttribute("data-filled")).toBe("true");
+      expect(mark(name).getAttribute("d")).toMatch(/^M[^L]+L[^L]+L[^L]+Z$/);
+      expect(mark(name).getAttribute("data-hot")).toBe("false");
+    }
+    fireEvent.pointerEnter(part("a"));
+    expect(mark("a").getAttribute("data-hot")).toBe("true");
+    expect(mark("b").getAttribute("data-hot")).toBe("false");
+    expect(part("line").getAttribute("data-hot")).toBe("false");
+  });
+
+  it("draws no colour of its own, only core's handles", () => {
+    const { view } = setup();
+    expect(view.container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    expect(view.container.querySelectorAll("svg > :not([data-handle])")).toHaveLength(0);
+  });
+
   it("draws darktable's line: level and centred at the defaults, a tenth in from each side", () => {
     const { end } = setup();
     expect(end("a")).toEqual(screen(0.1, 0.5));

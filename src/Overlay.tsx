@@ -1,9 +1,9 @@
 // The filter's line on the photo, in the develop-canvas-overlay slot, while a
 // Graduated Density panel shows, the filter is on and the line is being
-// edited (store.ts). It is drawn as darktable draws it: a dark line under a
-// light one, with a small triangle at each end on the clear side. Dragging an
-// end turns the line about the other end; dragging the line moves it without
-// turning it. A drag writes the filter live and commits once on release.
+// edited (store.ts). It is drawn where darktable draws it, in core's handles:
+// the line, a dot at each end, and a small triangle at each end on the clear
+// side. Dragging an end turns the line about the other end; dragging the line
+// moves it without turning it. A drag writes the filter live and commits once on release.
 // Only the line and its ends take the pointer, so the rest of the canvas pans
 // and zooms as always, and Ctrl/Cmd/Space make them click-through (core's
 // passthrough).
@@ -24,7 +24,6 @@ import type { PointerEvent } from "react";
 import { editing, type Target } from "./edit";
 import { gradFromPoints, offsetThrough, pointsFromGrad, type Point } from "./line";
 import { clampTo, hundredth, toDarktable, type Params } from "./model";
-import { ROTATE_CURSOR_ID } from "./cursor";
 import { React, api } from "./rt";
 import { clipLine, endMark, within } from "./screen";
 import type { CanvasTool, OverlayRect } from "./safelight";
@@ -47,7 +46,6 @@ interface Drag {
 }
 
 const MARK = 9;
-const GRAB = 10;
 
 /** The filter's rotation and offset for a drag that has reached `at`
  *  (source UV), and the line's ends to draw meanwhile. */
@@ -114,7 +112,6 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
   const photoId = api.stores.useDevelopStore((s) => s.photoId);
   const panels = store()((s) => s.panels);
   const editingLine = store()((s) => s.editing);
-  const picking = api.develop.usePickDragHeld();
   const holds = api.develop.useCanvasToolHeld();
   const took = React.useRef(false);
   const root = React.useRef<HTMLDivElement | null>(null);
@@ -195,7 +192,7 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
   };
 
   const onDown = (part: Part) => (e: PointerEvent<SVGElement>) => {
-    if (e.button !== 0 || picking) return;
+    if (e.button !== 0) return;
     const at = pointerUv(e);
     if (!at) return;
     e.preventDefault();
@@ -226,7 +223,6 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
 
   const dragging = drag.current?.part ?? null;
   const hot = (part: Part) => (dragging ? dragging === part : hover === part);
-  const lineHot = hot("line");
   const handlers = (part: Part) => ({
     onPointerDown: onDown(part),
     onPointerMove: onMove,
@@ -236,61 +232,43 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
     onPointerEnter: () => setHover(part),
     onPointerLeave: () => setHover((h) => (h === part ? null : h)),
   });
-  const mark = (part: "a" | "b") => {
-    const pts = endMark(part === "a" ? sa : sb, sa, sb, part === "a" ? 1 : -1, MARK);
-    const strong = hot(part);
-    return (
-      <polygon
-        data-gd-mark={part}
-        points={pts.map((q) => `${q.x},${q.y}`).join(" ")}
-        fill={`rgba(255,255,255,${strong ? 1 : 0.5})`}
-        stroke={`rgba(0,0,0,${strong ? 1 : 0.5})`}
-        strokeWidth={1}
-        pointerEvents="none"
-      />
-    );
-  };
-  const rotate = api.cursors.resolve(ROTATE_CURSOR_ID);
+  const { HandleDot, HandleLine, HandleShape } = api.develop;
 
   return (
     <div ref={root} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-        <line x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke="rgba(0,0,0,0.8)" strokeWidth={lineHot ? 5 : 3} strokeLinecap="round" pointerEvents="none" />
-        <line x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke="rgba(255,255,255,0.8)" strokeWidth={lineHot ? 2 : 1} strokeLinecap="round" pointerEvents="none" />
-        {mark("a")}
-        {mark("b")}
-        <line
+        <HandleLine
           data-gd-part="line"
-          x1={sa.x}
-          y1={sa.y}
-          x2={sb.x}
-          y2={sb.y}
-          stroke="transparent"
-          strokeWidth={2 * GRAB}
-          pointerEvents={picking ? "none" : "stroke"}
-          style={{ cursor: api.cursors.resolve("crop-move"), touchAction: "none" }}
+          from={sa}
+          to={sb}
+          hot={hot("line")}
+          title="Drag to move the filter's line"
           {...handlers("line")}
-        >
-          <title>Drag to move the filter's line</title>
-        </line>
+        />
         {(["a", "b"] as const).map((part) => {
-          const at = part === "a" ? sa : sb;
+          const sign = part === "a" ? 1 : -1;
           return (
-            <circle
-              key={part}
-              data-gd-part={part}
-              cx={at.x}
-              cy={at.y}
-              r={GRAB}
-              fill="transparent"
-              pointerEvents={picking ? "none" : "all"}
-              style={{ cursor: rotate, touchAction: "none" }}
-              {...handlers(part)}
-            >
-              <title>Drag to turn the filter's line about its other end</title>
-            </circle>
+            <HandleShape
+              key={`mark-${part}`}
+              data-gd-mark={part}
+              points={endMark(part === "a" ? sa : sb, sa, sb, sign, MARK)}
+              closed
+              filled
+              hot={hot(part)}
+            />
           );
         })}
+        {(["a", "b"] as const).map((part) => (
+          <HandleDot
+            key={part}
+            data-gd-part={part}
+            at={part === "a" ? sa : sb}
+            cursor="crop-rotate"
+            hot={hot(part)}
+            title="Drag to turn the filter's line about its other end"
+            {...handlers(part)}
+          />
+        ))}
       </svg>
     </div>
   );

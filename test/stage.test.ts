@@ -73,6 +73,12 @@ describe("both stages", () => {
     for (const name of declared) expect(keys).not.toContain(name);
   });
 
+  it("shows the hue in degrees wherever the stage's values are listed", () => {
+    for (const stage of allStages()) {
+      expect(stage.uniforms.find((u) => u.key === "hue")?.display).toEqual({ unit: "°" });
+    }
+  });
+
   it("reads the place from source UV and the photo's own aspect", () => {
     expect(FILTER_GLSL).toContain("srcUv");
     expect(FILTER_GLSL).toContain("uImageAspect");

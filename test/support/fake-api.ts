@@ -17,6 +17,9 @@ import type {
   ColourFieldProps,
   CursorContribution,
   DevelopOverlayState,
+  HandleDotProps,
+  HandleLineProps,
+  HandleShapeProps,
   Mask,
   PanelContribution,
   ParamScope,
@@ -24,11 +27,37 @@ import type {
   SafelightAPI,
   SelectProps,
   SliderProps,
+  TrackGradients,
   SlotContribution,
   StackProps,
   ToggleProps,
 } from "../../src/safelight";
 import { EXT_ID } from "../../src/params";
+
+/** Core's track gradients (src/ui/track-gradients.ts), as the host draws them. */
+const byte = (v: number) => Math.round(Math.min(Math.max(v, 0), 1) * 255);
+const cssRgb = (c: readonly number[]) => `rgb(${c.map(byte).join(", ")})`;
+const hslToRgb = (hue: number, saturation: number, lightness: number): [number, number, number] => {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0), f(8), f(4)];
+};
+const sample = (colour: (t: number) => number[], stops: number) =>
+  `linear-gradient(to right, ${Array.from({ length: stops }, (_, i) => cssRgb(colour(i / (stops - 1)))).join(", ")})`;
+export const gradients: Pick<TrackGradients, "hue" | "saturation"> = {
+  hue: ({ saturation = 100, lightness = 50, from = 0, to = 360, stops = 13 } = {}) =>
+    sample((t) => hslToRgb(from + (to - from) * t, saturation, lightness), stops),
+  saturation: (hue, { lightness = 50, neutral, stops = 11 } = {}) => {
+    if (!neutral) return sample((t) => hslToRgb(hue, t * 100, lightness), stops);
+    const full = hslToRgb(hue, 100, lightness);
+    return sample((t) => [0, 1, 2].map((k) => neutral[k] + (full[k] - neutral[k]) * t), stops);
+  },
+};
 
 export interface FakeDevelop {
   photoId: string | null;
@@ -65,6 +94,8 @@ export interface Rig {
   /** The photo's masks, and a way to replace them from outside. */
   masks(): readonly Mask[];
   setMasks(masks: Mask[]): void;
+  /** The photo's own scope, as core hands it to a switch's onFlip. */
+  photoScope: ParamScope;
   /** Binds its children's useParamScope to mask `maskId`, as the Masking
    *  panel's sub-panels are bound. */
   MaskScope(props: { maskId: string; children?: React.ReactNode }): React.ReactElement;
@@ -112,6 +143,9 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   function useParamScope(): ParamScope {
     const maskId = React.useContext(MaskContext);
     develop((s) => (maskId === null ? s.paramBag : s.params.masks));
+    return scopeOf(maskId);
+  }
+  function scopeOf(maskId: string | null): ParamScope {
     const bagOf = (): Record<string, unknown> =>
       maskId === null
         ? develop.getState().paramBag
@@ -202,8 +236,42 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
 
   const escapeTakers: (() => void)[] = [];
   const e = React.createElement;
+
+  // Core's handles, drawn as plain marks that keep what they were given, with
+  // core's default cursor. While a pick-drag tool is held a grab gives way, as
+  // core's does: it takes no pointer, so its events never reach it.
+  const useGrab = (kind: string, { hot, selected, cursor, title, ...rest }: Omit<HandleDotProps, "at">, area: string) => {
+    const picking = pickDrag((s) => s.held);
+    const grabs = rest.onPointerDown !== undefined && !picking;
+    const data = Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith("data-")));
+    return {
+      props: {
+        "data-handle": kind,
+        "data-hot": String(hot === true),
+        "data-selected": String(selected === true),
+        "data-cursor": cursor ?? "crop-move",
+        "pointer-events": grabs ? area : "none",
+        ...(grabs ? rest : data),
+      },
+      title: title ? e("title", null, title) : null,
+    };
+  };
+  const HandleDot = ({ at, ...props }: HandleDotProps) => {
+    const g = useGrab("dot", props, "all");
+    return e("circle", { cx: at.x, cy: at.y, ...g.props }, g.title);
+  };
+  const HandleLine = ({ from, to, ...props }: HandleLineProps) => {
+    const g = useGrab("line", props, "stroke");
+    return e("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y, ...g.props }, g.title);
+  };
+  const HandleShape = ({ points, closed, filled, dashed, ...props }: HandleShapeProps) => {
+    const g = useGrab("shape", props, filled ? "all" : "stroke");
+    const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ") + (closed ? " Z" : "");
+    return e("path", { d, "data-filled": String(filled === true), "data-dashed": String(dashed === true), ...g.props }, g.title);
+  };
   const tokens = new Proxy({}, { get: (_t, k) => `var(--${String(k)})` });
   const ui = {
+    gradients,
     Select: (props: SelectProps) =>
       e(
         "select",
@@ -252,6 +320,9 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       useDevelopOverlay,
       useParamScope,
       usePickDragHeld: () => pickDrag((s) => s.held),
+      HandleDot,
+      HandleLine,
+      HandleShape,
       setCanvasTool: (tool: CanvasTool | null) => {
         if (tool) canvas.setState({ owner: "self", tool });
         else if (canvas.getState().owner === "self") canvas.setState({ owner: null, tool: null });
@@ -281,6 +352,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     masks: () => develop.getState().params.masks,
     setMasks: (masks) => develop.setState({ params: { masks } }),
     MaskScope,
+    photoScope: scopeOf(null),
     escape: () => {
       const top = escapeTakers.at(-1);
       top?.();

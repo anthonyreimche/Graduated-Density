@@ -5,11 +5,10 @@
 // stages (stage.ts: the photo's, ahead of the tone mapping, and the masks'),
 // the Develop panel (Panel.tsx) and the line on the canvas (Overlay.tsx).
 
-import { ROTATE_CURSOR } from "./cursor";
 import { photoTarget } from "./edit";
 import { GraduatedLine } from "./Overlay";
-import { GraduatedPanel, resetGraduated } from "./Panel";
-import { EXT_ID, MASK_STAGE_ID, OVERLAY_ID, PANEL_ID, STAGE_ID, stageKeys } from "./params";
+import { GraduatedPanel, resetGraduated, showLineOnFlip } from "./Panel";
+import { EXT_ID, MASK_STAGE_ID, OVERLAY_ID, PANEL_ID, STAGE_ID, qualified, stageKeys } from "./params";
 import { initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
 import { allStages } from "./stage";
@@ -23,7 +22,6 @@ export function activate(api: SafelightAPI): void {
   initRuntime(api);
   initStore();
   host = api;
-  api.registerCursor(ROTATE_CURSOR);
   // Off, both stages are dormant: the live view leaves them out, and every
   // other render runs them as an exact no-op.
   for (const stage of allStages()) api.registerProcessingStage(stage);
@@ -36,6 +34,7 @@ export function activate(api: SafelightAPI): void {
     onReset: () => resetGraduated(photoTarget),
     ownsBag: [`${STAGE_ID}.`],
     mask: { component: GraduatedPanel, owns: stageKeys(MASK_STAGE_ID) },
+    switch: { param: qualified(STAGE_ID, "on"), maskParam: qualified(MASK_STAGE_ID, "on"), onFlip: showLineOnFlip },
   });
   api.registerSlot({ id: OVERLAY_ID, slot: "develop-canvas-overlay", component: GraduatedLine });
 }

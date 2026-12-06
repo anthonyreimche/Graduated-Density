@@ -1,25 +1,24 @@
-// The panel, in the order of the module it ports: the switch, Density,
-// Hardness, Rotation, then the offset darktable sets only on the canvas, the
-// tint's colour field and its Hue and Saturation, the module's presets, and the button that puts
-// the line on the photo. Hue shows in degrees and Saturation in percent, as
-// darktable shows them.
+// The panel, in the order of the module it ports: Density, Hardness,
+// Rotation, then the offset darktable sets only on the canvas, the tint's
+// colour field and its Hue and Saturation, the module's presets, and the
+// button that puts the line on the photo. Hue shows in degrees and Saturation
+// in percent, as darktable shows them. The on/off is core's, in the panel's
+// header (and in a mask card's), which shows none of this while it is off.
 //
 // It edits whatever useParamScope hands it: the photo's filter in the dock, a
 // mask's in the Masking panel (and while a mask's shows, the line on the
 // photo is that mask's). A drag writes live and commits on release, so one
-// gesture is one undo step; the switch and a preset commit at once. Moving a
-// slider or picking a preset switches the filter on, as darktable does when a
-// module's parameter changes, and switching it on, turning it or moving it
-// puts the line on the photo.
+// gesture is one undo step; a preset commits at once. Switching the filter on,
+// turning it or moving it puts the line on the photo.
 
 import { scopeTarget, type Target } from "./edit";
 import { DEFAULT_PARAMS, PRESETS, RANGES, rgbToTint, snapTo, tintToRgb, type NumericKey, type Params } from "./model";
 import { LABELS, MASK_STAGE_ID, STAGE_ID, qualified } from "./params";
 import { React, api } from "./rt";
+import type { ParamScope } from "./safelight";
 import { store } from "./store";
 
-const TIPS: Readonly<Record<keyof Params, string>> = {
-  on: "Switch the filter on or off",
+const TIPS: Readonly<Record<NumericKey, string>> = {
   density: "How many stops (EV) the filter darkens its side of the line by; below zero it brightens the other side instead",
   hardness: "How quickly the filter fades in across the line, in percent: 0 spreads it over the whole frame, 100 over about a tenth of it",
   rotation: "Turns the filter's line, in degrees. Drag an end of the line on the photo to turn it there",
@@ -27,12 +26,6 @@ const TIPS: Readonly<Record<keyof Params, string>> = {
   hue: "The colour of the filter's tint, in degrees",
   saturation: "How strong the tint is, in percent: 0 is a neutral grey filter",
 };
-
-/** The Hue slider's track: every hue at half lightness, as the tint takes it. */
-export const HUE_TRACK = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h}, 100%, 50%)`).join(", ")})`;
-
-/** The Saturation slider's track: dark grey to the hue at full strength. */
-export const saturationTrack = (hue: number): string => `linear-gradient(to right, rgb(51, 51, 51), hsl(${hue}, 100%, 50%))`;
 
 const TINT_TIP = "The colour of the filter's tint. Click for the picker, or the eyedropper to take the colour from the photo; Hue and Saturation below fine-tune it";
 
@@ -44,13 +37,13 @@ const SHOWS_LINE: ReadonlySet<keyof Params> = new Set(["rotation", "offset"]);
 
 export function GraduatedPanel() {
   const { Slider } = api.components;
-  const { Button, ColourField, Select, Stack, Toggle } = api.ui;
+  const { Button, ColourField, Select, Stack } = api.ui;
   const scope = api.develop.useParamScope();
   const target: Target = scopeTarget(scope);
   const p = target.read();
   const maskId = scope.maskId;
   const ours = store()((s) => (s.scope?.maskId ?? null) === maskId);
-  const lineShown = store()((s) => s.editing) && ours && p.on;
+  const lineShown = store()((s) => s.editing) && ours;
 
   // The line shows while a panel does; with the last one it goes.
   React.useEffect(() => {
@@ -72,16 +65,16 @@ export function GraduatedPanel() {
 
   const change = (key: NumericKey, v: number) => {
     const now = target.read();
-    target.write({ ...now, [key]: Math.min(Math.max(v, RANGES[key].min), RANGES[key].max), on: true }, [key, "on"]);
-    take(!now.on || SHOWS_LINE.has(key));
+    target.write({ ...now, [key]: Math.min(Math.max(v, RANGES[key].min), RANGES[key].max) }, [key]);
+    take(SHOWS_LINE.has(key));
   };
 
   const changeTint = (v: { hue: number; saturation?: number }) => {
     const now = target.read();
     const hue = snapTo("hue", v.hue);
     const saturation = snapTo("saturation", v.saturation ?? now.saturation);
-    target.write({ ...now, hue, saturation, on: true }, ["hue", "saturation", "on"]);
-    take(!now.on);
+    target.write({ ...now, hue, saturation }, ["hue", "saturation"]);
+    take(false);
   };
 
   const slider = (key: NumericKey, track?: string) => {
@@ -106,16 +99,6 @@ export function GraduatedPanel() {
   // A mask's copy sits in the mask card, which insets its body already.
   return (
     <Stack gap={6} style={maskId === null ? { padding: 12 } : undefined}>
-      <Toggle
-        checked={p.on}
-        label={LABELS.on}
-        title={TIPS.on}
-        onChange={(checked) => {
-          target.write({ ...target.read(), on: checked }, ["on"]);
-          target.commit(checked ? "on" : "off");
-          if (checked) take(true);
-        }}
-      />
       <Stack gap={2}>
         {slider("density")}
         {slider("hardness")}
@@ -134,8 +117,8 @@ export function GraduatedPanel() {
           onChange={changeTint}
           onCommit={() => target.commit("tint")}
         />
-        {slider("hue", HUE_TRACK)}
-        {slider("saturation", saturationTrack(p.hue))}
+        {slider("hue", api.ui.gradients.hue())}
+        {slider("saturation", api.ui.gradients.saturation(p.hue, { neutral: [0.2, 0.2, 0.2] }))}
       </Stack>
       <Select
         value=""
@@ -147,22 +130,15 @@ export function GraduatedPanel() {
           const preset = PRESETS.find((candidate) => candidate.id === id);
           if (!preset) return;
           const now = target.read();
-          target.write({ ...now, ...preset.params, rotation: now.rotation, offset: now.offset, on: true }, [
-            "on",
-            "density",
-            "hardness",
-            "hue",
-            "saturation",
-          ]);
+          target.write({ ...now, ...preset.params, rotation: now.rotation, offset: now.offset }, ["density", "hardness", "hue", "saturation"]);
           target.commit(preset.label);
-          take(!now.on);
+          take(false);
         }}
       />
       <Button
         size="sm"
         full
         active={lineShown}
-        disabled={!p.on}
         title={lineShown ? "Take the line off the photo (Esc)" : "Show the filter's line on the photo, to move and turn it"}
         onClick={() => {
           if (lineShown) return store().getState().edit(false);
@@ -173,6 +149,14 @@ export function GraduatedPanel() {
       </Button>
     </Stack>
   );
+}
+
+/** What switching a filter on from core's switch does besides: its line goes
+ *  on the photo, the mask's when it was a mask card's switch. */
+export function showLineOnFlip(on: boolean, scope: ParamScope): void {
+  if (!on) return;
+  store().getState().editScope(scope.maskId === null ? null : scope);
+  store().getState().edit(true);
 }
 
 /** The panel header's reset: the photo's filter back to its defaults, off. */

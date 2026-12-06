@@ -21,6 +21,7 @@ function uniforms(): UniformDeclaration[] {
         default: DEFAULT_PARAMS[key],
         range: { ...RANGES[key] },
         label: LABELS[key],
+        ...(key === "hue" ? { display: { unit: "°" } } : {}),
       }),
     ),
   ];

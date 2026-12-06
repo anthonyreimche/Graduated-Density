@@ -6,12 +6,13 @@ fading in across a line, the way a graduated filter in front of the lens holds
 back a bright sky. It can be neutral grey or tinted, soft or hard, and you
 place it by dragging its line on the photo.
 
-Needs Safelight 3.2.9 or later.
+Needs Safelight 3.2.10 or later.
 
 ## The controls
 
-- **Enabled**: the filter's switch. Off by default. Moving a slider or picking
-  a preset switches it on.
+- **The switch** in the panel's header (and in a mask card's header) turns
+  the filter on and off. Off by default; while it is off, the controls below
+  are not shown.
 - **Density** (-8 to 8 EV, default 1): how many stops the filter holds back
   at its full strength. Below zero it brightens the other side of the line
   instead.

@@ -17,7 +17,7 @@ export interface Target {
   read(): Params;
   /** Writes `keys` of `next`, live. */
   write(next: Params, keys: readonly (keyof Params)[]): void;
-  commit(what: string): void;
+  commit(what: string, detail?: string): void;
 }
 
 const label = (what: string) => `${TITLE}: ${what}`;
@@ -26,7 +26,7 @@ export const photoTarget: Target = {
   stage: STAGE_ID,
   read: () => readParams(api.stores.useDevelopStore.getState().paramBag, STAGE_ID),
   write: (next, keys) => api.stores.useDevelopStore.getState().setDynParams(bagPatch(next, STAGE_ID, keys)),
-  commit: (what) => void api.stores.useDevelopStore.getState().commitEdit(label(what)),
+  commit: (what, detail) => void api.stores.useDevelopStore.getState().commitEdit(label(what), { detail }),
 };
 
 /** A scope's filter: the photo's in the dock, a mask's in the Masking panel.
@@ -37,7 +37,7 @@ export function scopeTarget(scope: ParamScope): Target {
     stage,
     read: () => readParams(scope.getParams(), stage),
     write: (next, keys) => scope.setParams(bagPatch(next, stage, keys)),
-    commit: (what) => scope.commit(label(what)),
+    commit: (what, detail) => scope.commit(label(what), { detail }),
   };
 }
 

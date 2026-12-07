@@ -144,6 +144,7 @@ describe("GraduatedLine", () => {
     expect(end("b")).toEqual(b);
     press(part("a"), 160, 150, "pointerUp");
     expect(rig.commits).toEqual(["Graduated Density: turn line"]);
+    expect(rig.details).toEqual([`Rotation ${p.rotation} · Offset ${p.offset}`]);
     // The ends stay where the drag left them.
     expect(end("a").x).toBeCloseTo(160, 9);
     expect(end("a").y).toBeCloseTo(150, 9);
@@ -158,6 +159,7 @@ describe("GraduatedLine", () => {
     // 40 px of 400 is a tenth of the height: at 20° the line's offset drops by cos 20° · 10.
     expect(params().offset).toBe(hundredth(50 + Math.cos((20 * Math.PI) / 180) * 10));
     expect(rig.commits).toEqual(["Graduated Density: move line"]);
+    expect(rig.details).toEqual([`Rotation 20 · Offset ${params().offset}`]);
   });
 
   it("moves the line by the pointer in layout px under Interface scale, as core's framePoint gives it", () => {

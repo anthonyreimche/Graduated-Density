@@ -115,7 +115,10 @@ export function GraduatedPanel() {
           fromRgb={(rgb) => ({ ...rgbToTint(rgb, target.read().hue), lightness: 50 })}
           pick={PICK}
           onChange={changeTint}
-          onCommit={() => target.commit("tint")}
+          onCommit={() => {
+            const { hue, saturation } = target.read();
+            target.commit("tint", `Hue ${hue}° · Saturation ${saturation}`);
+          }}
         />
         {slider("hue", api.ui.gradients.hue())}
         {slider("saturation", api.ui.gradients.saturation(p.hue, { neutral: [0.2, 0.2, 0.2] }))}
@@ -131,7 +134,7 @@ export function GraduatedPanel() {
           if (!preset) return;
           const now = target.read();
           target.write({ ...now, ...preset.params, rotation: now.rotation, offset: now.offset }, ["density", "hardness", "hue", "saturation"]);
-          target.commit(preset.label);
+          target.commit(preset.label, "Density, hardness and tint");
           take(false);
         }}
       />
@@ -162,6 +165,6 @@ export function showLineOnFlip(on: boolean, scope: ParamScope): void {
 /** The panel header's reset: the photo's filter back to its defaults, off. */
 export function resetGraduated(target: Target): void {
   target.write({ ...DEFAULT_PARAMS }, Object.keys(LABELS) as (keyof Params)[]);
-  target.commit("reset");
+  target.commit("reset", "All settings");
   store().getState().edit(false);
 }

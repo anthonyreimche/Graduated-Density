@@ -140,7 +140,10 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
     drag.current = null;
     if (d.last) kept.current = { stage: d.target.stage, a: d.last.a, b: d.last.b };
     setLive(null);
-    if (d.last) d.target.commit(d.part === "line" ? "move line" : "turn line");
+    if (d.last) {
+      const { rotation, offset } = d.target.read();
+      d.target.commit(d.part === "line" ? "move line" : "turn line", `Rotation ${rotation} · Offset ${offset}`);
+    }
   };
 
   React.useEffect(() => {

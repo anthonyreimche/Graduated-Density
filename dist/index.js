@@ -264,7 +264,7 @@ var F = "Graduated Density", I = (e) => `${F}: ${e}`, L = {
 	stage: _,
 	read: () => D(A.stores.useDevelopStore.getState().paramBag, _),
 	write: (e, t) => A.stores.useDevelopStore.getState().setDynParams(O(e, _, t)),
-	commit: (e) => void A.stores.useDevelopStore.getState().commitEdit(I(e))
+	commit: (e, t) => void A.stores.useDevelopStore.getState().commitEdit(I(e), { detail: t })
 };
 function R(e) {
 	let t = e.maskId === null ? _ : v;
@@ -272,7 +272,7 @@ function R(e) {
 		stage: t,
 		read: () => D(e.getParams(), t),
 		write: (n, r) => e.setParams(O(n, t, r)),
-		commit: (t) => e.commit(I(t))
+		commit: (t, n) => e.commit(I(t), { detail: n })
 	};
 }
 function ee() {
@@ -428,11 +428,14 @@ function q({ onTool: e = !1 }) {
 	A.stores.useDevelopStore((e) => e.paramBag), A.stores.useDevelopStore((e) => e.params.masks);
 	let n = P()((e) => e.scope), r = A.stores.useDevelopStore((e) => e.photoId), i = P()((e) => e.panels), o = P()((e) => e.editing), s = A.develop.useCanvasToolHeld(), c = k.useRef(!1), l = k.useRef(null), u = k.useRef(null), d = k.useRef(null), [f, p] = k.useState(null), [m, h] = k.useState(null), g = ee(), _ = g.read(), v = o && i > 0 && _.on, y = v && !!r && n !== null, { rect: b, toScreen: x, toImage: S } = t, C = d.current && G(d.current, g.stage, _) ? d.current : null, [w, T] = f ? [f.a, f.b] : C ? [C.a, C.b] : te(a(_).rotation, _.offset), E = (e || !s) && v && r && b && x && S ? oe(w, T, b, x) : null, D = () => {
 		let e = u.current;
-		e && (u.current = null, e.last && (d.current = {
+		if (e && (u.current = null, e.last && (d.current = {
 			stage: e.target.stage,
 			a: e.last.a,
 			b: e.last.b
-		}), p(null), e.last && e.target.commit(e.part === "line" ? "move line" : "turn line"));
+		}), p(null), e.last)) {
+			let { rotation: t, offset: n } = e.target.read();
+			e.target.commit(e.part === "line" ? "move line" : "turn line", `Rotation ${t} · Offset ${n}`);
+		}
 	};
 	k.useEffect(() => {
 		u.current = null, d.current = null, p(null);
@@ -598,7 +601,10 @@ function J() {
 		}),
 		pick: ue,
 		onChange: y,
-		onCommit: () => d.commit("tint")
+		onCommit: () => {
+			let { hue: e, saturation: t } = d.read();
+			d.commit("tint", `Hue ${e}° · Saturation ${t}`);
+		}
 	}), b("hue", A.ui.gradients.hue()), b("saturation", A.ui.gradients.saturation(f.hue, { neutral: [
 		.2,
 		.2,
@@ -626,7 +632,7 @@ function J() {
 				"hardness",
 				"hue",
 				"saturation"
-			]), d.commit(t.label), _(!1);
+			]), d.commit(t.label, "Density, hardness and tint"), _(!1);
 		}
 	}), /* @__PURE__ */ k.createElement(i, {
 		size: "sm",
@@ -643,7 +649,7 @@ function fe(e, t) {
 	e && (P().getState().editScope(t.maskId === null ? null : t), P().getState().edit(!0));
 }
 function pe(t) {
-	t.write({ ...e }, Object.keys(C)), t.commit("reset"), P().getState().edit(!1);
+	t.write({ ...e }, Object.keys(C)), t.commit("reset", "All settings"), P().getState().edit(!1);
 }
 //#endregion
 //#region src/glsl.ts

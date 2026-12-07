@@ -71,6 +71,7 @@ describe("GraduatedPanel", () => {
     expect(rig.commits).toEqual([]);
     act(() => field().onCommit?.());
     expect(rig.commits).toEqual(["Graduated Density: tint"]);
+    expect(rig.details).toEqual(["Hue 210° · Saturation 35"]);
   });
 
   it("shows each slider on its step, however finely the value is stored", () => {
@@ -136,6 +137,7 @@ describe("GraduatedPanel", () => {
     act(() => void fireEvent.change(view.getByLabelText("Graduated Density presets"), { target: { value: "orange-nd2" } }));
     expect(params()).toEqual({ ...orange.params, on: true, rotation: 20, offset: 35 });
     expect(rig.commits).toEqual(["Graduated Density: Orange ND2 (soft)"]);
+    expect(rig.details).toEqual(["Density, hardness and tint"]);
   });
 
   it("draws the hue track and a saturation track ending at the hue, from core's gradients", () => {
@@ -182,5 +184,6 @@ describe("GraduatedPanel", () => {
     act(() => rig.panels[0].onReset?.());
     expect(params()).toEqual(DEFAULT_PARAMS);
     expect(rig.commits).toEqual(["Graduated Density: reset"]);
+    expect(rig.details).toEqual(["All settings"]);
   });
 });

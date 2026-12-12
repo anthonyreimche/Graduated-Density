@@ -38,6 +38,7 @@ const SHOWS_LINE: ReadonlySet<keyof Params> = new Set(["rotation", "offset"]);
 export function GraduatedPanel() {
   const { Slider } = api.components;
   const { Button, ColourField, Select, Stack } = api.ui;
+  const t = api.i18n.useT();
   const scope = api.develop.useParamScope();
   const target: Target = scopeTarget(scope);
   const p = target.read();
@@ -82,8 +83,8 @@ export function GraduatedPanel() {
     return (
       <Slider
         key={key}
-        label={LABELS[key]}
-        title={TIPS[key]}
+        label={t(LABELS[key])}
+        title={t(TIPS[key])}
         value={snapTo(key, p[key])}
         min={range.min}
         max={range.max}
@@ -107,8 +108,8 @@ export function GraduatedPanel() {
       </Stack>
       <Stack gap={2}>
         <ColourField
-          label="Tint"
-          title={TINT_TIP}
+          label={t("Tint")}
+          title={t(TINT_TIP)}
           hue={p.hue}
           saturation={p.saturation}
           toRgb={(h, s) => tintToRgb(h, s)}
@@ -125,10 +126,10 @@ export function GraduatedPanel() {
       </Stack>
       <Select
         value=""
-        placeholder="Presets"
-        ariaLabel="Graduated Density presets"
-        title="Neutral and tinted filters of one, two and three stops, soft or hard. The line stays where it is"
-        options={PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
+        placeholder={t("Presets")}
+        ariaLabel={t("Graduated Density presets")}
+        title={t("Neutral and tinted filters of one, two and three stops, soft or hard. The line stays where it is")}
+        options={PRESETS.map((preset) => ({ value: preset.id, label: t(preset.label) }))}
         onChange={(id) => {
           const preset = PRESETS.find((candidate) => candidate.id === id);
           if (!preset) return;
@@ -142,13 +143,13 @@ export function GraduatedPanel() {
         size="sm"
         full
         active={lineShown}
-        title={lineShown ? "Take the line off the photo (Esc)" : "Show the filter's line on the photo, to move and turn it"}
+        title={lineShown ? t("Take the line off the photo (Esc)") : t("Show the filter's line on the photo, to move and turn it")}
         onClick={() => {
           if (lineShown) return store().getState().edit(false);
           take(true);
         }}
       >
-        {lineShown ? "Done" : "Edit Line"}
+        {lineShown ? t("Done") : t("Edit Line")}
       </Button>
     </Stack>
   );

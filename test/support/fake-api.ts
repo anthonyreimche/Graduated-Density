@@ -116,9 +116,23 @@ export interface Rig {
   canvasTool(): CanvasTool | null;
   /** Another extension takes the canvas tool, as Masking's armed tool does. */
   otherTakesCanvas(): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const slots: SlotContribution[] = [];
@@ -312,6 +326,13 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     version: 1,
     extensionId: EXT_ID,
     react: React,
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     registerPanel: (c: PanelContribution) => void panels.push(c),
     registerProcessingStage: (c: ProcessingStageContribution) => void stages.push(c),
     unregisterProcessingStage: (id: string) => void unregistered.push(id),
@@ -368,6 +389,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     setPickDragHeld: (held) => pickDrag.setState({ held }),
     canvasTool: () => (canvas.getState().owner === "self" ? canvas.getState().tool : null),
     otherTakesCanvas: () => canvas.setState({ owner: "other", tool: null }),
+    asked,
     setImageRect: (rect, aspect = 1.5, visible) =>
       layout.setState((s) => ({ rect, aspect, visible: visible ?? null, nonce: s.nonce + 1 })),
     sliders: (root) =>

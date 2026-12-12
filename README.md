@@ -38,6 +38,13 @@ tab to filter only inside that mask. While a mask's Graduated Density shows,
 the line on the photo is that mask's. While that line is on the photo it holds
 the canvas, so an armed mask tool is let go, and Ctrl, Cmd or Space pans.
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel and the line on the photo
+follow Safelight's language: English, French, German, Simplified Chinese and
+Traditional Chinese. The translations are in `locales/`, keyed by the English
+text. Undo's step names stay in English, because they are saved with the edit.
+
 ## Licence and credit
 
 GPL-3.0-or-later. The maths is a port of darktable's graduated density module,

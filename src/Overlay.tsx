@@ -106,6 +106,7 @@ export const LINE_TOOL: CanvasTool = {
  *  LINE_TOOL's layer; the slot's takes and lets go of the tool. */
 export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
   const overlay = api.develop.useDevelopOverlay();
+  const t = api.i18n.useT();
   api.stores.useDevelopStore((s) => s.paramBag);
   api.stores.useDevelopStore((s) => s.params.masks);
   const scope = store()((s) => s.scope);
@@ -245,7 +246,7 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
           from={sa}
           to={sb}
           hot={hot("line")}
-          title="Drag to move the filter's line"
+          title={t("Drag to move the filter's line")}
           {...handlers("line")}
         />
         {(["a", "b"] as const).map((part) => {
@@ -268,7 +269,7 @@ export function GraduatedLine({ onTool = false }: { onTool?: boolean }) {
             at={part === "a" ? sa : sb}
             cursor="crop-rotate"
             hot={hot(part)}
-            title="Drag to turn the filter's line about its other end"
+            title={t("Drag to turn the filter's line about its other end")}
             {...handlers(part)}
           />
         ))}

@@ -275,15 +275,15 @@ function R(e) {
 		commit: (t, n) => e.commit(I(t), { detail: n })
 	};
 }
-function z() {
+function ee() {
 	let e = P().getState().scope;
 	return e ? R(e) : L;
 }
 //#endregion
 //#region src/line.ts
-var B = (e) => e * Math.PI / 180;
-function ee(e, t) {
-	let n = B(-e), r = Math.sin(n);
+var z = (e) => e * Math.PI / 180;
+function te(e, t) {
+	let n = z(-e), r = Math.sin(n);
 	if (Math.abs(r) < 1e-9) return e === 0 ? [{
 		x: .1,
 		y: t / 100
@@ -321,25 +321,25 @@ function ee(e, t) {
 	};
 	return e < 90 && e > -90 ? a < o ? [d, f] : [f, d] : o < a ? [d, f] : [f, d];
 }
-var V = 1e-4;
-function H(e, t) {
+var B = 1e-4;
+function V(e, t) {
 	let n = t.x - e.x;
-	return n > V || n < -1e-4 ? Math.atan2(t.y - e.y, n) : t.y - e.y <= 0 ? -Math.PI / 2 : Math.PI / 2;
+	return n > B || n < -1e-4 ? Math.atan2(t.y - e.y, n) : t.y - e.y <= 0 ? -Math.PI / 2 : Math.PI / 2;
 }
-function U(e, t) {
-	let n = B(-e), r = Math.sin(n), i = Math.cos(n);
+function H(e, t) {
+	let n = z(-e), r = Math.sin(n), i = Math.cos(n);
 	return (-2 * r * t.x + r - i + 1 + 2 * i * t.y) * 50;
 }
-function W(e, t) {
-	let n = -H(e, t) / Math.PI * 180;
+function U(e, t) {
+	let n = -V(e, t) / Math.PI * 180;
 	return {
 		rotation: n,
-		offset: U(n, e)
+		offset: H(n, e)
 	};
 }
 //#endregion
 //#region src/screen.ts
-function G(e, t, n) {
+function W(e, t, n) {
 	let r = t.x - e.x, i = t.y - e.y;
 	if (r === 0 && i === 0) return null;
 	let a = -Infinity, o = Infinity, s = (e, t) => {
@@ -357,8 +357,8 @@ function G(e, t, n) {
 		y: e.y + i * l
 	}];
 }
-var K = (e, t) => e.x >= t.x && e.x <= t.x + t.w && e.y >= t.y && e.y <= t.y + t.h;
-function q(e, t, n, r, i) {
+var G = (e, t) => e.x >= t.x && e.x <= t.x + t.w && e.y >= t.y && e.y <= t.y + t.h;
+function ne(e, t, n, r, i) {
 	let a = Math.hypot(n.x - t.x, n.y - t.y) || 1, o = (n.x - t.x) / a * i, s = (n.y - t.y) / a * i, c = {
 		x: e.x + r * o,
 		y: e.y + r * s
@@ -374,8 +374,8 @@ function q(e, t, n, r, i) {
 }
 //#endregion
 //#region src/Overlay.tsx
-var te = 9;
-function ne(e, t, r) {
+var re = 9;
+function ie(e, t, r) {
 	if (e.part === "line") {
 		let a = {
 			x: t.x - e.start.x,
@@ -390,13 +390,13 @@ function ne(e, t, r) {
 		return {
 			patch: {
 				rotation: r.rotation,
-				offset: i(n("offset", U(-r.rotation, o)))
+				offset: i(n("offset", H(-r.rotation, o)))
 			},
 			a: o,
 			b: s
 		};
 	}
-	let a = e.part === "a" ? t : e.a, o = e.part === "b" ? t : e.b, s = W(a, o);
+	let a = e.part === "a" ? t : e.a, o = e.part === "b" ? t : e.b, s = U(a, o);
 	return {
 		patch: {
 			rotation: i(n("rotation", s.rotation === 0 ? 0 : -s.rotation)),
@@ -406,27 +406,27 @@ function ne(e, t, r) {
 		b: o
 	};
 }
-function re(e, t, n, r) {
+function ae(e, t, n, r) {
 	let i = r(e.x, e.y), a = r(t.x, t.y);
-	return K(i, n) && K(a, n) ? [i, a] : G(i, a, n);
+	return G(i, n) && G(a, n) ? [i, a] : W(i, a, n);
 }
-var ie = (e, t, n) => {
+var oe = (e, t, n) => {
 	if (e.stage !== t) return !1;
-	let r = W(e.a, e.b);
+	let r = U(e.a, e.b);
 	return Math.abs((r.rotation + n.rotation + 540) % 360 - 180) <= .005 + 1e-9 && Math.abs(r.offset - n.offset) <= .005 + 1e-9;
 };
-function ae() {
-	return /* @__PURE__ */ k.createElement(J, { onTool: !0 });
+function se() {
+	return /* @__PURE__ */ k.createElement(K, { onTool: !0 });
 }
-var oe = {
-	overlay: ae,
+var ce = {
+	overlay: se,
 	zoomable: !0,
 	onEscape: () => P().getState().edit(!1)
 };
-function J({ onTool: e = !1 }) {
+function K({ onTool: e = !1 }) {
 	let t = A.develop.useDevelopOverlay(), n = A.i18n.useT();
 	A.stores.useDevelopStore((e) => e.paramBag), A.stores.useDevelopStore((e) => e.params.masks);
-	let r = P()((e) => e.scope), i = A.stores.useDevelopStore((e) => e.photoId), o = P()((e) => e.panels), s = P()((e) => e.editing), c = A.develop.useCanvasToolHeld(), l = k.useRef(!1), u = k.useRef(null), d = k.useRef(null), f = k.useRef(null), [p, m] = k.useState(null), [h, g] = k.useState(null), _ = z(), v = _.read(), y = s && o > 0 && v.on, b = y && !!i && r !== null, { rect: x, toScreen: S, toImage: C } = t, w = f.current && ie(f.current, _.stage, v) ? f.current : null, [T, E] = p ? [p.a, p.b] : w ? [w.a, w.b] : ee(a(v).rotation, v.offset), D = (e || !c) && y && i && x && S && C ? re(T, E, x, S) : null, O = () => {
+	let r = P()((e) => e.scope), i = A.stores.useDevelopStore((e) => e.photoId), o = P()((e) => e.panels), s = P()((e) => e.editing), c = A.develop.useCanvasToolHeld(), l = k.useRef(!1), u = k.useRef(null), d = k.useRef(null), f = k.useRef(null), [p, m] = k.useState(null), [h, g] = k.useState(null), _ = ee(), v = _.read(), y = s && o > 0 && v.on, b = y && !!i && r !== null, { rect: x, toScreen: S, toImage: C } = t, w = f.current && oe(f.current, _.stage, v) ? f.current : null, [T, E] = p ? [p.a, p.b] : w ? [w.a, w.b] : te(a(v).rotation, v.offset), D = (e || !c) && y && i && x && S && C ? ae(T, E, x, S) : null, O = () => {
 		let e = d.current;
 		if (e && (d.current = null, e.last && (f.current = {
 			stage: e.target.stage,
@@ -444,7 +444,7 @@ function J({ onTool: e = !1 }) {
 	if (k.useEffect(() => {
 		j || O();
 	}, [j]), k.useEffect(() => () => O(), []), k.useEffect(() => y && !e ? A.ui.onEscape(() => P().getState().edit(!1)) : void 0, [y]), k.useEffect(() => {
-		e || (b ? l.current ? c || (l.current = !1, P().getState().edit(!1)) : (l.current = !0, A.develop.setCanvasTool(oe)) : (l.current && A.develop.setCanvasTool(null), l.current = !1));
+		e || (b ? l.current ? c || (l.current = !1, P().getState().edit(!1)) : (l.current = !0, A.develop.setCanvasTool(ce)) : (l.current && A.develop.setCanvasTool(null), l.current = !1));
 	}, [b, c]), k.useEffect(() => () => {
 		l.current && A.develop.setCanvasTool(null);
 	}, []), !D || !C) return null;
@@ -469,7 +469,7 @@ function J({ onTool: e = !1 }) {
 		if (!t || t.pointerId !== e.pointerId || e.buttons === 0) return;
 		let n = F(e);
 		if (!n || !t.last && n.x === t.start.x && n.y === t.start.y) return;
-		let r = t.target.read(), i = ne(t, n, r);
+		let r = t.target.read(), i = ie(t, n, r);
 		t.last = {
 			a: i.a,
 			b: i.b
@@ -485,7 +485,7 @@ function J({ onTool: e = !1 }) {
 	}, R = (e) => {
 		let t = d.current;
 		t && t.pointerId === e.pointerId && (e.currentTarget.hasPointerCapture(e.pointerId) && e.currentTarget.releasePointerCapture(e.pointerId), O());
-	}, B = d.current?.part ?? null, V = (e) => B ? B === e : h === e, H = (e) => ({
+	}, z = d.current?.part ?? null, B = (e) => z ? z === e : h === e, V = (e) => ({
 		onPointerDown: I(e),
 		onPointerMove: L,
 		onPointerUp: R,
@@ -493,7 +493,7 @@ function J({ onTool: e = !1 }) {
 		onLostPointerCapture: R,
 		onPointerEnter: () => g(e),
 		onPointerLeave: () => g((t) => t === e ? null : t)
-	}), { HandleDot: U, HandleLine: W, HandleShape: G } = A.develop;
+	}), { HandleDot: H, HandleLine: U, HandleShape: W } = A.develop;
 	return /* @__PURE__ */ k.createElement("div", {
 		ref: u,
 		style: {
@@ -510,47 +510,47 @@ function J({ onTool: e = !1 }) {
 			inset: 0,
 			overflow: "visible"
 		}
-	}, /* @__PURE__ */ k.createElement(W, {
+	}, /* @__PURE__ */ k.createElement(U, {
 		"data-gd-part": "line",
 		from: M,
 		to: N,
-		hot: V("line"),
+		hot: B("line"),
 		title: n("Drag to move the filter's line"),
-		...H("line")
+		...V("line")
 	}), ["a", "b"].map((e) => {
 		let t = e === "a" ? 1 : -1;
-		return /* @__PURE__ */ k.createElement(G, {
+		return /* @__PURE__ */ k.createElement(W, {
 			key: `mark-${e}`,
 			"data-gd-mark": e,
-			points: q(e === "a" ? M : N, M, N, t, te),
+			points: ne(e === "a" ? M : N, M, N, t, re),
 			closed: !0,
 			filled: !0,
-			hot: V(e)
+			hot: B(e)
 		});
-	}), ["a", "b"].map((e) => /* @__PURE__ */ k.createElement(U, {
+	}), ["a", "b"].map((e) => /* @__PURE__ */ k.createElement(H, {
 		key: e,
 		"data-gd-part": e,
 		at: e === "a" ? M : N,
 		cursor: "crop-rotate",
-		hot: V(e),
+		hot: B(e),
 		title: n("Drag to turn the filter's line about its other end"),
-		...H(e)
+		...V(e)
 	}))));
 }
 //#endregion
 //#region src/Panel.tsx
-var se = {
+var le = {
 	density: "How many stops (EV) the filter darkens its side of the line by; below zero it brightens the other side instead",
 	hardness: "How quickly the filter fades in across the line, in percent: 0 spreads it over the whole frame, 100 over about a tenth of it",
 	rotation: "Turns the filter's line, in degrees. Drag an end of the line on the photo to turn it there",
 	offset: "Where the line crosses the frame, in percent: 50 runs through the centre. Drag the line on the photo to move it",
 	hue: "The colour of the filter's tint, in degrees",
 	saturation: "How strong the tint is, in percent: 0 is a neutral grey filter"
-}, ce = "The colour of the filter's tint. Click for the picker, or the eyedropper to take the colour from the photo; Hue and Saturation below fine-tune it", le = { paramBag: {
+}, ue = "The colour of the filter's tint. Click for the picker, or the eyedropper to take the colour from the photo; Hue and Saturation below fine-tune it", de = { paramBag: {
 	[w(_, "on")]: !1,
 	[w(v, "on")]: !1
-} }, ue = /* @__PURE__ */ new Set(["rotation", "offset"]);
-function Y() {
+} }, fe = /* @__PURE__ */ new Set(["rotation", "offset"]);
+function q() {
 	let { Slider: n } = A.components, { Button: i, ColourField: a, Select: o, Stack: s } = A.ui, c = A.i18n.useT(), d = A.develop.useParamScope(), f = R(d), p = f.read(), m = d.maskId, g = P()((e) => (e.scope?.maskId ?? null) === m), _ = P()((e) => e.editing) && g;
 	k.useEffect(() => (P().getState().panelShown(!0), () => P().getState().panelShown(!1)), []), k.useEffect(() => {
 		if (m !== null) return P().getState().editScope(d), () => P().getState().leaveMask(m);
@@ -562,7 +562,7 @@ function Y() {
 		f.write({
 			...r,
 			[e]: Math.min(Math.max(n, t[e].min), t[e].max)
-		}, [e]), v(ue.has(e));
+		}, [e]), v(fe.has(e));
 	}, b = (e) => {
 		let t = f.read(), n = r("hue", e.hue), i = r("saturation", e.saturation ?? t.saturation);
 		f.write({
@@ -575,7 +575,7 @@ function Y() {
 		return /* @__PURE__ */ k.createElement(n, {
 			key: i,
 			label: c(C[i]),
-			title: c(se[i]),
+			title: c(le[i]),
 			value: r(i, p[i]),
 			min: o.min,
 			max: o.max,
@@ -591,7 +591,7 @@ function Y() {
 		style: m === null ? { padding: 12 } : void 0
 	}, /* @__PURE__ */ k.createElement(s, { gap: 2 }, x("density"), x("hardness"), x("rotation"), x("offset")), /* @__PURE__ */ k.createElement(s, { gap: 2 }, /* @__PURE__ */ k.createElement(a, {
 		label: c("Tint"),
-		title: c(ce),
+		title: c(ue),
 		hue: p.hue,
 		saturation: p.saturation,
 		toRgb: (e, t) => l(e, t),
@@ -599,7 +599,7 @@ function Y() {
 			...u(e, f.read().hue),
 			lightness: 50
 		}),
-		pick: le,
+		pick: de,
 		onChange: b,
 		onCommit: () => {
 			let { hue: e, saturation: t } = f.read();
@@ -645,15 +645,15 @@ function Y() {
 		}
 	}, c(_ ? "Done" : "Edit Line")));
 }
-function de(e, t) {
+function pe(e, t) {
 	e && (P().getState().editScope(t.maskId === null ? null : t), P().getState().edit(!0));
 }
-function fe(t) {
+function me(t) {
 	t.write({ ...e }, Object.keys(C)), t.commit("reset", "All settings"), P().getState().edit(!1);
 }
 //#endregion
 //#region src/glsl.ts
-function X(e) {
+function J(e) {
 	return `mat3(${[
 		0,
 		1,
@@ -664,7 +664,7 @@ function X(e) {
 		2
 	].map((n) => e[n * 3 + t])).map((e) => e.toPrecision(17)).join(", ")})`;
 }
-var pe = `
+var he = `
 float gdChannel(float m1, float m2, float h6) {
   if (h6 < 1.0) return m1 + (m2 - m1) * h6;
   if (h6 < 3.0) return m2;
@@ -680,25 +680,34 @@ vec3 gdTint(float h, float s) {
     gdChannel(m1, m2, h6),
     gdChannel(m1, m2, h6 > 2.0 ? h6 - 2.0 : h6 + 4.0));
 }
-vec3 gdFilter(vec3 rgb, vec2 uv, float aspect, float gdEv, float gdHard, float gdTurn, float gdShift, float gdHueDeg, float gdSatPct) {
+vec3 gdGain(vec2 uv, float aspect, float gdEv, float gdHard, float gdTurn, float gdShift, float gdHueDeg, float gdSatPct) {
   float a = radians(gdTurn);
   float fh = 1.0 / sqrt(1.0 + aspect * aspect) / (1.0 - (0.5 + gdHard / 100.0 * 0.9 / 2.0)) * 0.5;
   float len = (sin(a) * (2.0 * uv.x - 1.0) - cos(a) * (2.0 * uv.y - 1.0) - 1.0 + gdShift / 100.0 * 2.0) * fh;
   vec3 tint = gdTint(gdHueDeg / 360.0, gdSatPct / 100.0);
   if (gdEv < 0.0) tint = 1.0 - tint;
   float w = smoothstep(0.0, 1.0, 0.5 + len / 1.5);
-  vec3 gain = gdEv > 0.0
+  return gdEv > 0.0
     ? 1.0 / (tint + (1.0 - tint) * exp2(gdEv * w))
     : tint + (1.0 - tint) * exp2(-gdEv * (1.0 - w));
+}
+vec3 gdApply(vec3 rgb, vec3 gain, float gdSatPct) {
   if (gdSatPct == 0.0) return rgb * gain;
-  const mat3 to2020 = ${X(d)};
-  const mat3 to709 = ${X(p)};
+  const mat3 to2020 = ${J(d)};
+  const mat3 to709 = ${J(p)};
   return to709 * (gain * (to2020 * rgb));
 }
-`, me = "if (on) {\n  lin = gdFilter(lin, srcUv, uImageAspect, density, hardness, rotation, offset, hue, saturation);\n}";
+`, Y = (e) => `gdGain(${e}, uImageAspect, density, hardness, rotation, offset, hue, saturation)`, X = (e) => `if (on) {
+  lin = gdApply(lin, ${Y(e)}, saturation);
+}`, Z = X("srcUv"), ge = `if (on) {
+  vec3 gdLight = ${Y("srcUv")};
+  vec2 gdEdge = clamp(slPlaceUv, vec2(0.0), vec2(1.0));
+  if (slPlaceUv != gdEdge) gdLight *= ${Y("slPlaceUv")} / ${Y("gdEdge")};
+  lin = gdApply(lin, gdLight, saturation);
+}`, _e = X("slPlaceUv");
 //#endregion
 //#region src/stage.ts
-function he() {
+function ve() {
 	return [{
 		key: "on",
 		glslType: "bool",
@@ -713,80 +722,81 @@ function he() {
 		...n === "hue" ? { display: { unit: "°" } } : {}
 	}))];
 }
-var Z = (e) => ({
+var Q = (e) => ({
 	id: e,
-	glsl: me,
-	helpers: pe,
-	uniforms: he(),
+	helpers: he,
+	uniforms: ve(),
 	dormantWhen: { on: !1 },
 	presetScope: "global"
 });
-function ge() {
+function ye(e) {
 	return {
-		...Z(_),
+		...Q(_),
+		glsl: e ? ge : Z,
 		name: "Graduated Density",
 		phase: "scene-linear",
 		anchor: "tone",
 		priority: 5
 	};
 }
-function _e() {
+function be(e) {
 	return {
-		...Z(v),
+		...Q(v),
+		glsl: e ? _e : Z,
 		name: "Graduated Density in masks",
 		phase: "scene-linear",
 		priority: 5,
 		mask: { maskable: !0 }
 	};
 }
-function Q() {
-	return [ge(), _e()];
+function xe(e) {
+	return [ye(e), be(e)];
 }
 //#endregion
 //#region src/index.tsx
-var $ = null;
-function ve(e) {
+var $ = null, Se = (e) => "registerLibraryGrouping" in e;
+function Ce(e) {
 	j(e), N(), $ = e;
-	for (let t of Q()) e.registerProcessingStage(t);
+	for (let t of xe(Se(e))) e.registerProcessingStage(t);
 	e.registerPanel({
 		id: y,
 		title: "Graduated Density",
-		component: Y,
+		component: q,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: () => fe(L),
+		onReset: () => me(L),
 		ownsBag: [`${_}.`],
 		mask: {
-			component: Y,
+			component: q,
 			owns: T(v)
 		},
 		switch: {
 			param: w(_, "on"),
 			maskParam: w(v, "on"),
-			onFlip: de
+			onFlip: pe
 		}
 	}), e.registerSlot({
 		id: b,
 		slot: "develop-canvas-overlay",
-		component: J
+		component: K
 	});
 }
-function ye() {
+function we() {
 	let e = $;
 	if (e) {
 		$ = null;
 		try {
-			for (let t of Q()) e.unregisterProcessingStage(t.id);
+			for (let t of [_, v]) e.unregisterProcessingStage(t);
 		} catch (e) {
 			console.warn("[graduated-density] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { g as EXT_ID, y as PANEL_ID, ve as activate, ye as deactivate };
+export { g as EXT_ID, y as PANEL_ID, Ce as activate, we as deactivate };
 
 //# sourceMappingURL=index.js.map

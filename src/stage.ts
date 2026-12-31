@@ -6,7 +6,7 @@
 // of the filter serves the masks: it keeps no values of its own on the photo
 // and runs only in a mask's copy, after the tone block.
 
-import { FILTER_GLSL, HELPERS_GLSL } from "./glsl";
+import { FILTER_GLSL, HELPERS_GLSL, MASK_PLACE_GLSL, PHOTO_PLACE_GLSL } from "./glsl";
 import { DEFAULT_PARAMS, RANGES } from "./model";
 import { LABELS, MASK_STAGE_ID, NUMERIC_KEYS, STAGE_ID, type StageId } from "./params";
 import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
@@ -29,16 +29,16 @@ function uniforms(): UniformDeclaration[] {
 
 const common = (id: StageId) => ({
   id,
-  glsl: FILTER_GLSL,
   helpers: HELPERS_GLSL,
   uniforms: uniforms(),
   dormantWhen: { on: false },
   presetScope: "global" as const,
 });
 
-export function filterStage(): ProcessingStageContribution {
+export function filterStage(places: boolean): ProcessingStageContribution {
   return {
     ...common(STAGE_ID),
+    glsl: places ? PHOTO_PLACE_GLSL : FILTER_GLSL,
     name: "Graduated Density",
     phase: "scene-linear",
     anchor: "tone",
@@ -48,9 +48,10 @@ export function filterStage(): ProcessingStageContribution {
   };
 }
 
-export function maskStage(): ProcessingStageContribution {
+export function maskStage(places: boolean): ProcessingStageContribution {
   return {
     ...common(MASK_STAGE_ID),
+    glsl: places ? MASK_PLACE_GLSL : FILTER_GLSL,
     name: "Graduated Density in masks",
     phase: "scene-linear",
     priority: 5,
@@ -58,6 +59,9 @@ export function maskStage(): ProcessingStageContribution {
   };
 }
 
-export function allStages(): ProcessingStageContribution[] {
-  return [filterStage(), maskStage()];
+/** `places`: whether Safelight tells a stage where a pixel past the photo's
+ *  edge lies (slPlaceUv, 3.3.1). A stage naming it doesn't build on one that
+ *  doesn't. */
+export function allStages(places: boolean): ProcessingStageContribution[] {
+  return [filterStage(places), maskStage(places)];
 }

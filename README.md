@@ -6,7 +6,7 @@ fading in across a line, the way a graduated filter in front of the lens holds
 back a bright sky. It can be neutral grey or tinted, soft or hard, and you
 place it by dragging its line on the photo.
 
-Needs Safelight 3.2.10 or later.
+Needs Safelight 3.2.11 or later.
 
 ## The controls
 
@@ -37,6 +37,10 @@ Needs Safelight 3.2.10 or later.
 tab to filter only inside that mask. While a mask's Graduated Density shows,
 the line on the photo is that mask's. While that line is on the photo it holds
 the canvas, so an armed mask tool is let go, and Ctrl, Cmd or Space pans.
+
+**In filled corners:** when Fill Edges fills the corners a straighten leaves
+empty, the filter carries straight on across them, on the photo and in masks
+(Safelight 3.3.1 or newer).
 
 ## Languages
 
@@ -99,6 +103,12 @@ block. Anchored stages can't be masked.
 - **Tint space:** the tint works in linear Rec.2020, darktable's default
   working space. A neutral filter scales every channel alike, so for it the
   space doesn't matter.
+- **Past the photo's edge:** where another extension fills the frame, a pixel
+  shows a copy from elsewhere in the photo. `slPlaceUv` (3.3.1) says where the
+  pixel lies. A mask's filter is measured there. Fill Edges already gives a copy
+  the light of the photo's nearest edge, this filter's included, so the photo's
+  filter adds only how much it changes from that edge outwards. Measuring it at
+  `slPlaceUv` alone would count it twice.
 - **Pixel position:** darktable measures a pixel's place at its corner,
   Safelight at its centre, so the line sits half a pixel apart. On a 6000 px
   photo that is 1/12000 of the frame.

@@ -8,6 +8,7 @@ import { activate, deactivate } from "../src/index";
 import { GraduatedLine } from "../src/Overlay";
 import { GraduatedPanel } from "../src/Panel";
 import { EXT_ID, MASK_STAGE_ID, OVERLAY_ID, PANEL_ID, STAGE_ID, qualified } from "../src/params";
+import type { SafelightAPI } from "../src/safelight";
 import { fakeApi } from "./support/fake-api";
 
 describe("activate", () => {
@@ -23,6 +24,20 @@ describe("activate", () => {
     expect(rig.cursors).toEqual([]);
     deactivate();
     expect(rig.unregistered).toEqual([STAGE_ID, MASK_STAGE_ID]);
+  });
+
+  it("places the filter past the photo's edge on a Safelight that says where that is, and builds on one that doesn't", () => {
+    const run = (api: SafelightAPI) => {
+      activate(api);
+      deactivate();
+    };
+    const older = fakeApi();
+    run(older.api);
+    const newer = fakeApi();
+    run({ ...newer.api, registerLibraryGrouping: () => {} } as SafelightAPI);
+    expect(older.stages.some((s) => s.glsl.includes("slPlaceUv"))).toBe(false);
+    expect(newer.stages.every((s) => s.glsl.includes("slPlaceUv"))).toBe(true);
+    expect(newer.unregistered).toEqual([STAGE_ID, MASK_STAGE_ID]);
   });
 
   it("names everything under the manifest's id", () => {

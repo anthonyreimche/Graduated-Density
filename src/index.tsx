@@ -18,13 +18,17 @@ export { EXT_ID, PANEL_ID };
 
 let host: SafelightAPI | null = null;
 
+/** Whether stages can read slPlaceUv, which came in Safelight 3.3.1. Nothing
+ *  names a shader's variables, so this looks for a call that came with it. */
+const tellsPlaces = (api: SafelightAPI): boolean => "registerLibraryGrouping" in api;
+
 export function activate(api: SafelightAPI): void {
   initRuntime(api);
   initStore();
   host = api;
   // Off, both stages are dormant: the live view leaves them out, and every
   // other render runs them as an exact no-op.
-  for (const stage of allStages()) api.registerProcessingStage(stage);
+  for (const stage of allStages(tellsPlaces(api))) api.registerProcessingStage(stage);
   api.registerPanel({
     id: PANEL_ID,
     title: "Graduated Density",
@@ -46,7 +50,7 @@ export function deactivate(): void {
   // A throw here would skip the host's sweep of this extension's
   // registrations, so a failure is logged instead.
   try {
-    for (const stage of allStages()) api.unregisterProcessingStage(stage.id);
+    for (const id of [STAGE_ID, MASK_STAGE_ID]) api.unregisterProcessingStage(id);
   } catch (err) {
     console.warn("[graduated-density] deactivate failed:", err);
   }

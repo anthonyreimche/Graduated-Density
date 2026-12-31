@@ -9,6 +9,9 @@
 //  - it runs ahead of Basic's tone block: the frame is the one Basic makes of
 //    a photo filtered before it, as through a filter on the lens;
 //  - the masks' stage acts inside a mask only, beside the photo's own filter;
+//  - on a core that tells a pixel's place (3.3.1), the filter carries straight
+//    on past the photo's edge where another extension fills the frame, and a
+//    frame nothing fills stays bit-identical;
 //  - its cost: no texture reads of its own, on a 4096 px frame.
 //
 // Stage output is read at "scene", the linear colour the display transform
@@ -25,6 +28,9 @@ import { defaultMaskAdjustments, type DevelopParams, type Mask } from "@/catalog
 import type { ProcessingStageContribution } from "@/extensions/types";
 import type { ResolvedPipeline } from "@/rendering/webgl/renderer";
 import { LINEAR_PROBE_PIPELINE, OPEN_PROBE, builtinStages, floatImage, identityParams, withRenderer } from "@/rendering/webgl/webgl.test-support";
+
+declare const __CORE_PLACES__: boolean;
+const PLACES = __CORE_PLACES__;
 
 const W = 128;
 const H = 96;
@@ -59,7 +65,7 @@ interface RenderOptions {
 }
 
 function frames(bags: Record<string, Bag>, o: RenderOptions = {}): Record<string, Float32Array> {
-  const { base = withoutBasic(), stages = allStages(), pipeline = OPEN_PROBE, point = "scene", image = SCENE } = o;
+  const { base = withoutBasic(), stages = allStages(PLACES), pipeline = OPEN_PROBE, point = "scene", image = SCENE } = o;
   const out: Record<string, Float32Array> = {};
   withRenderer({ stages: [...base, ...stages], pipeline, processVersionCap: 3 }, (renderer) => {
     renderer.setImage(image);
@@ -252,6 +258,98 @@ describe("the masks' stage", () => {
     console.log(`[gd-gpu] mask copy: worst relative error ${worst.toExponential(2)}`);
     expect(change).toBeGreaterThan(0.1);
     // A copy's split rounds the image it starts from to half float.
+    expect(worst).toBeLessThan(1e-3);
+  });
+});
+
+/** The frame reads the photo SHIFT px to its left: its first columns lie past the edge. */
+const SHIFT = 32;
+const shift: ProcessingStageContribution = {
+  id: "test.shift",
+  name: "Shift",
+  phase: "geometry",
+  uniforms: [],
+  glsl: `srcUv.x -= ${(SHIFT / W).toFixed(8)};`,
+};
+/** Fills them with a copy from COPY px further right. */
+const COPY = 64;
+const filler: ProcessingStageContribution = {
+  id: "test.fill",
+  name: "Fill",
+  phase: "geometry",
+  fillsFrame: true,
+  uniforms: [],
+  glsl: `slFilled = true; if (srcUv.x < 0.0) srcUv.x += ${(COPY / W).toFixed(8)};`,
+} as ProcessingStageContribution;
+
+describe.skipIf(!PLACES)("past the photo's edge", () => {
+  const p = on({ density: 3, hardness: 75, rotation: -35, offset: 20 });
+  const tinted = on({ density: -2, hardness: 40, rotation: 70, hue: 200, saturation: 60 });
+  const brightening = { ...tinted, offset: 80, saturation: 0 };
+  const maskOf = (local: Params): Mask => ({
+    id: "m",
+    name: "Mask",
+    visible: true,
+    invert: false,
+    opacity: 100,
+    adj: defaultMaskAdjustments(),
+    panels: ["graduated-density.panel"],
+    bag: bagPatch(local, MASK_STAGE_ID),
+    components: [{ id: "all", kind: "linear", mode: "add", invert: false, linear: { x0: 0.5, y0: -2, x1: 0.5, y1: -1.9 } }],
+  });
+  /** What the filter makes of `lin` at column x of the photo, -1 to 1 across as place() has it. */
+  const at = (q: Params, x: number, y: number, lin: Rgb) => filterPixel(q, ASPECT, (2 * (x + 0.5)) / W - 1, (2 * (y + 0.5)) / H - 1, lin);
+
+  it("leaves a frame nothing fills bit-identical", () => {
+    for (const processVersion of [1, 2, 3]) {
+      for (const base of [withBasic, withoutBasic]) {
+        const bags = { p: bagPatch(p, STAGE_ID), tinted: bagPatch(tinted, STAGE_ID) };
+        const o = { base: base(), params: { processVersion, straighten: 7 }, pipeline: LINEAR_PROBE_PIPELINE, point: "pre-output" as const };
+        const placed = frames(bags, { ...o, stages: allStages(true) });
+        const plain = frames(bags, { ...o, stages: allStages(false) });
+        for (const name of ["p", "tinted"]) expect(differing(placed[name], plain[name])).toBe(0);
+        const masked = { ...o, params: { ...o.params, masks: [maskOf(p)] } };
+        expect(differing(frames({ f: {} }, { ...masked, stages: allStages(true) }).f, frames({ f: {} }, { ...masked, stages: allStages(false) }).f)).toBe(0);
+      }
+    }
+  });
+
+  it.each([["neutral", p], ["brightening", brightening]] as const)("the photo's filter goes on from the edge, on top of the copy's own: %s", (_, q) => {
+    const { idle, f } = frames({ idle: resetPatch(STAGE_ID), f: bagPatch(q, STAGE_ID) }, { stages: [shift, filler, ...allStages(true)] });
+    const unit: Rgb = [1, 1, 1];
+    let worst = 0;
+    let bend = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = y * W + x;
+        const own = x - SHIFT;
+        const copied = own < 0 ? own + COPY : own;
+        // At the photo's left edge, half a pixel left of column 0's centre.
+        const on1 = own < 0 ? at(q, own, y, unit)[0] / at(q, -0.5, y, unit)[0] : 1;
+        const want = at(q, copied, y, pixel(idle, k)).map((v) => v * on1);
+        const scale = Math.max(1e-3, ...want.map(Math.abs));
+        pixel(f, k).forEach((v, c) => (worst = Math.max(worst, Math.abs(v - want[c]) / scale)));
+        bend = Math.max(bend, Math.abs(on1 - 1));
+      }
+    }
+    console.log(`[gd-gpu] filled edge: worst relative error ${worst.toExponential(2)}, carried on by up to ${bend.toFixed(3)}`);
+    expect(bend).toBeGreaterThan(0.1);
+    expect(worst).toBeLessThan(2e-4);
+  });
+
+  it("a mask's filter is the pixel's own place's", () => {
+    const stages = [shift, filler, ...allStages(true)];
+    const idle = frames({ f: {} }, { stages }).f;
+    const f = frames({ f: {} }, { stages, params: { masks: [maskOf(p)] } }).f;
+    let worst = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = y * W + x;
+        const want = at(p, x - SHIFT, y, pixel(idle, k));
+        pixel(f, k).forEach((v, c) => (worst = Math.max(worst, Math.abs(v - want[c]) / Math.max(1e-3, Math.abs(want[c])))));
+      }
+    }
+    console.log(`[gd-gpu] filled edge in a mask: worst relative error ${worst.toExponential(2)}`);
     expect(worst).toBeLessThan(1e-3);
   });
 });

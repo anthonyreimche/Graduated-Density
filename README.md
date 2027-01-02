@@ -6,6 +6,8 @@ fading in across a line, the way a graduated filter in front of the lens holds
 back a bright sky. It can be neutral grey or tinted, soft or hard, and you
 place it by dragging its line on the photo.
 
+![The filter is switched on, made denser, and its line is dragged up towards the horizon, so the bright sky over the sea gets darker and shows its clouds.](media/clip-sky.webp)
+
 Needs Safelight 3.2.11 or later.
 
 ## The controls

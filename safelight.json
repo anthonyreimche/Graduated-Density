@@ -3,6 +3,7 @@
   "name": "Graduated Density",
   "version": "1.3.1",
   "description": "An optical graduated neutral density filter: darken (or brighten) one side of the photo with a soft or hard transition, neutral or tinted. Drag the line on the photo to move and turn it. Works before the tone mapping, the way a filter on the lens does, and inside masks.",
+  "icon": "https://cdn.jsdelivr.net/gh/anthonyreimche/Graduated-Density@main/media/icon.jpg",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-or-later",
